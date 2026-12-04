@@ -1,0 +1,37 @@
+# Task: Rediseño de interfaz y dominio de restaurante
+
+Slug: interfaz-restaurante
+Status: progress
+Date: 2026-12-04
+
+## Context
+
+La app aún expone módulos de demostración de proyectos/tareas y un CRM genérico de contactos. El producto acordado es un SaaS multitenant para restaurantes con pedidos, reservas, menú y personal por rol. El usuario pidió eliminar el dominio de proyectos/contactos y cambiar la interfaz para que represente restaurantes. El comprador de pedidos será `Customer`; no habrá CRUD independiente de clientes.
+
+El cambio se ejecutará en work units apiladas desde `develop`, con aprobación PDD antes de tocar producción y revisión del diseño visual antes de escribir la nueva identidad. La marca no tiene logo ni recursos visuales que deban preservarse.
+
+## Specs
+
+- **S1 — Retiro del dominio legado:** eliminar proyectos/tareas de rutas, dashboard, navegación, seeders, controladores, modelos, vistas, Livewire y pruebas. Retirar las pantallas/rutas/controlador CRM de contactos. La limpieza de tablas legacy queda explícita en el plan y se migra sin resetear la base persistente del usuario.
+- **S2 — Cliente de pedido:** sustituir `Contact`/`contact_id` por `Customer`/`customer_id`; conservar tenant, nombre, email/teléfono e historial de pedidos. El cliente se crea/actualiza desde flujos de pedido y no tiene una pantalla CRM. Eliminar campos CRM `company`/`notes`.
+- **S3 — Identidad visual y shell de restaurante:** definir `DESIGN.md` y dirección de superficie con Impeccable; reemplazar la apariencia de starter Breeze en navegación, página pública, autenticación y dashboard; mantener Blade, Livewire, Alpine, Vite y flujos actuales.
+- **S4 — Vistas de operación:** rediseñar menú/checkout, listas/detalle/tableros de pedidos y vistas de productos/personal; añadir reservas al shell cuando el backend de reservas esté integrado. Cada rol ve solo sus acciones.
+- **S5 — Calidad transversal:** conservar aislamiento tenant, autorización, precios/stock/estados server-side, flujos accesibles y responsive; eliminar enlaces/rutas muertas; guardar evidencia de pruebas por work unit.
+
+## Tasks
+
+- [ ] T1a: Retirar proyectos/tareas y sus registros demo; conservar intacto el modelo Contact temporalmente usado por pedidos.
+- [ ] T1b: Retirar el módulo CRM de contactos y todos sus accesos; mantener los datos de pedido para la migración T2.
+- [ ] T2: Migrar `Contact` a `Customer` y actualizar los contratos de pedidos y documentación.
+- [ ] T3: Establecer la identidad visual aprobada y rediseñar layout, navegación, entrada pública, auth y dashboard.
+- [ ] T4: Rediseñar pantallas de menú, productos y operación de pedidos para escritorio y móvil.
+- [ ] T5: Integrar las pantallas de reservas con el backend de reservas ya disponible y cerrar accesibilidad/responsive.
+
+## Log
+
+- L1: Work item scaffolded with Pandorx; plan detallado pendiente de aprobación humana.
+- L2: Confirmado por el usuario que no hay marca que preservar.
+- L3: Confirmado por el usuario retirar el CRM de contactos y representar compradores como clientes de pedidos.
+- L4: Plan aprobado por el usuario, incluida la eliminación de registros legacy de proyectos/tareas; Pandorx lo movió a `pdd/progress/`.
+- L5: Dirección visual aprobada por el usuario: “Etiquetas de lote del mercado”; build path code-led. Contrato registrado en `DESIGN.md` y `.impeccable/surfaces/restaurant-operations.md`.
+- L6: T1 se divide en T1a y T1b apilados porque el diff de retiro legacy combinado supera las 600 líneas por PR.
