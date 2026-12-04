@@ -6,18 +6,19 @@ Date: 2026-12-04
 
 ## Context
 
-Establecer runtime compartido mínimo de plataforma, contratos HTTP/eventos versionados, outbox/inbox, Kafka local, Pact Broker, gates de compatibilidad y plantilla de deploy independiente. No implementar lógica de dominio de servicios.
+Establecer runtime compartido mínimo, contratos versionados, Kafka local y plantilla de deploy independiente. No implementar lógica de dominio.
 
 ## Specs
 
-S1. Base de microservicios, Kafka y contratos: Establecer runtime compartido mínimo de plataforma, contratos HTTP/eventos versionados, outbox/inbox, Kafka local, Pact Broker, gates de compatibilidad y plantilla de deploy independiente. No implementar lógica de dominio de servicios.
+S1. Base de microservicios, Kafka y contratos: establecer runtime mínimo, contratos HTTP/eventos versionados, Kafka local y plantilla independiente. No implementar lógica de dominio.
 
 ## Tasks
 
-- [ ] T1: Decidir layout `src/apps/restaurant-web`, `src/services/*`, `src/contracts` e `infra`; documentar decisiones de runtime y DB privadas.
+- [ ] T1: Decidir layout `src/apps/restaurant-web`, `src/services/*`, `src/contracts` e `infra`; documentar runtime y ownership en `docs/architecture/microservices-kafka.md`.
 - [ ] T2: Crear plantilla Laravel/PHP con Dockerfile, health checks, configuración y migraciones aisladas; validar cliente productor/consumer Kafka.
 - [ ] T3: Acordar y publicar contratos versionados HTTP/OpenAPI y envelope/event schemas; crear Kafka local y políticas de compatibilidad.
-- [ ] T4: Agregar outbox/inbox de referencia y fixtures de Pact HTTP + mensajes; verificar PHP toolchain, Pact Broker y gate can-i-deploy.
+- [ ] T4: Verificar proveedores HTTP/messaging, publicar Pact en Broker y ejecutar `can-i-deploy` en CI.
+- [ ] T5: Implementar outbox/inbox transaccional con idempotencia, reintentos/redelivery y pruebas de consistencia.
 
 ## Log
 
