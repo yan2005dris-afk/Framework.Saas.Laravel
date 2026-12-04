@@ -30,7 +30,7 @@ Salida: documentación de arquitectura y ownership; contratos iniciales versiona
 - Ownership: `src/apps/restaurant-web` queda reservado al BFF; la app actual no se mueve. Cada servicio es dueño de su despliegue y base privada; `src/contracts` contiene OpenAPI, envelope JSON Schema y Pact.
 - Runtime: Laravel 13/PHP 8.4, Nginx 1.30, health `/up` + `/api/v1/health`, Kafka 3.9.2 KRaft local y `rdkafka` 6.0.5. Pact HTTP/message genera contratos de ejemplo; FFI sólo existe en el stage de tests. Sin lockfile, Composer resuelve rangos al build.
 - Alcance: no hay lógica de dominio. S1 sigue `progress`: outbox/inbox y Pact provider/Broker/`can-i-deploy` en CI siguen requeridos por el plan completo, pero fuera de este T1.
-- Corte de entrega: `feature/t1-platform-contracts` contiene documentación, Kafka y contratos (218 líneas contra `3e465d9`); `feature/t1-service-template` apila el runtime Laravel y sus pruebas (430 líneas contra el primer corte). Ambos commits son locales y no están publicados.
+- Corte de entrega: `feature/t1-platform-contracts-rebased` contiene documentación, Kafka y contratos (218 líneas sobre el plan de servicios); `feature/t1-service-template-rebased` apila el runtime Laravel y sus pruebas (446 líneas contra el primer corte). PRs #22 y #23 están abiertos y apilados.
 
 ## Reporte de verificación
 | Spec | Requerido | Comando / CI job | Estado | Resultado observado | Salida |
