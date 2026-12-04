@@ -28,6 +28,7 @@ class DashboardController extends Controller
             'tenant' => $tenant,
             'ordersToday' => Order::query()->whereDate('created_at', today())->count(),
             'openOrders' => Order::query()->whereIn('status', ['pending', 'preparing', 'ready'])->count(),
+            'recentOrders' => Order::query()->with('customer')->latest()->limit(5)->get(),
         ]);
     }
 }
