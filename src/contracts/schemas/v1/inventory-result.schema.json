@@ -1,0 +1,135 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.example.invalid/schemas/v1/inventory-result.schema.json",
+  "title": "Inventory reservation result event v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["event_id", "type", "schema_version", "tenant_id", "aggregate_id", "occurred_at", "correlation_id", "causation_id", "payload"],
+  "properties": {
+    "event_id": { "type": "string", "format": "uuid" },
+    "type": { "enum": ["inventory.reservationAccepted.v1", "inventory.commandRejected.v1", "inventory.reservationReleased.v1", "inventory.adjustmentApplied.v1"] },
+    "schema_version": { "const": 1 },
+    "tenant_id": { "type": "string", "format": "uuid" },
+    "aggregate_id": { "type": "string", "format": "uuid", "description": "Echoes the aggregate_id from the command." },
+    "occurred_at": { "type": "string", "format": "date-time" },
+    "correlation_id": { "type": "string", "minLength": 1 },
+    "causation_id": { "type": "string", "minLength": 1 },
+    "payload": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["command_id", "command_type", "branch_id", "items"],
+      "properties": {
+        "command_id": { "type": "string", "format": "uuid" },
+        "command_type": { "enum": ["inventory.reserve.v1", "inventory.release.v1", "inventory.adjust.v1"] },
+        "branch_id": { "type": "string", "format": "uuid" },
+        "order_id": { "type": "string", "format": "uuid" },
+        "reason": { "type": "string", "maxLength": 200 },
+        "reason_code": { "enum": ["insufficient_stock", "idempotency_conflict", "item_not_found"] },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["sku", "available_quantity"],
+            "properties": {
+              "sku": { "type": "string", "minLength": 1, "maxLength": 100 },
+              "quantity": { "type": "integer", "minimum": 1, "description": "Units affected by the command." },
+              "delta": { "type": "integer", "not": { "const": 0 }, "description": "Signed stock change for an adjustment command." },
+              "available_quantity": { "type": "integer", "minimum": 0, "description": "On-hand quantity after processing, or current quantity when rejected." }
+            }
+          }
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "type": { "const": "inventory.commandRejected.v1" } }, "required": ["type"] },
+      "then": { "properties": { "payload": { "required": ["reason_code"] } } }
+    },
+    {
+      "if": { "properties": { "type": { "enum": ["inventory.reservationAccepted.v1", "inventory.reservationReleased.v1", "inventory.adjustmentApplied.v1"] } }, "required": ["type"] },
+      "then": { "properties": { "payload": { "not": { "required": ["reason_code"] } } } }
+    },
+    {
+      "if": {
+        "properties": {
+          "payload": {
+            "properties": { "command_type": { "enum": ["inventory.reserve.v1", "inventory.release.v1"] } },
+            "required": ["command_type"]
+          }
+        },
+        "required": ["payload"]
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "properties": {
+              "items": {
+                "items": { "required": ["quantity"], "not": { "required": ["delta"] } }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "payload": {
+            "properties": { "command_type": { "const": "inventory.adjust.v1" } },
+            "required": ["command_type"]
+          }
+        },
+        "required": ["payload"]
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "properties": {
+              "items": {
+                "items": { "required": ["delta"], "not": { "required": ["quantity"] } }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "payload": {
+            "properties": { "command_type": { "const": "inventory.reserve.v1" } },
+            "required": ["command_type"]
+          }
+        },
+        "required": ["payload"]
+      },
+      "then": { "properties": { "type": { "enum": ["inventory.reservationAccepted.v1", "inventory.commandRejected.v1"] } } }
+    },
+    {
+      "if": {
+        "properties": {
+          "payload": {
+            "properties": { "command_type": { "const": "inventory.release.v1" } },
+            "required": ["command_type"]
+          }
+        },
+        "required": ["payload"]
+      },
+      "then": { "properties": { "type": { "enum": ["inventory.reservationReleased.v1", "inventory.commandRejected.v1"] } } }
+    },
+    {
+      "if": {
+        "properties": {
+          "payload": {
+            "properties": { "command_type": { "const": "inventory.adjust.v1" } },
+            "required": ["command_type"]
+          }
+        },
+        "required": ["payload"]
+      },
+      "then": { "properties": { "type": { "enum": ["inventory.adjustmentApplied.v1", "inventory.commandRejected.v1"] } } }
+    }
+  ]
+}

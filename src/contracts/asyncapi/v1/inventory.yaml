@@ -1,0 +1,42 @@
+asyncapi: 3.0.0
+info:
+  title: Inventory commands and results
+  version: 1.0.0
+  description: Idempotent inventory commands and their asynchronous outcomes.
+defaultContentType: application/json
+servers:
+  local:
+    host: kafka:29092
+    protocol: kafka
+channels:
+  inventoryCommands:
+    address: inventory.commands.v1
+    messages:
+      inventoryCommand:
+        $ref: '#/components/messages/InventoryCommand'
+  inventoryResults:
+    address: inventory.results.v1
+    messages:
+      inventoryResult:
+        $ref: '#/components/messages/InventoryResult'
+operations:
+  receiveInventoryCommand:
+    action: receive
+    channel: { $ref: '#/channels/inventoryCommands' }
+    messages:
+      - $ref: '#/channels/inventoryCommands/messages/inventoryCommand'
+  publishInventoryResult:
+    action: send
+    channel: { $ref: '#/channels/inventoryResults' }
+    messages:
+      - $ref: '#/channels/inventoryResults/messages/inventoryResult'
+components:
+  messages:
+    InventoryCommand:
+      name: InventoryCommand
+      payload:
+        $ref: '../../schemas/v1/inventory-command.schema.json'
+    InventoryResult:
+      name: InventoryResult
+      payload:
+        $ref: '../../schemas/v1/inventory-result.schema.json'

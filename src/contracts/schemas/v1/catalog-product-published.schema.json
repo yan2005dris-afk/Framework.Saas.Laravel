@@ -1,0 +1,75 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.example.invalid/schemas/v1/catalog-product-published.schema.json",
+  "title": "Catalog product published event v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["event_id", "type", "schema_version", "tenant_id", "aggregate_id", "occurred_at", "correlation_id", "causation_id", "payload"],
+  "properties": {
+    "event_id": { "type": "string", "format": "uuid" },
+    "type": { "const": "catalog.productPublished.v1" },
+    "schema_version": { "const": 1 },
+    "tenant_id": { "type": "string", "format": "uuid", "description": "Opaque stable reference issued by Profile." },
+    "aggregate_id": { "type": "string", "format": "uuid" },
+    "occurred_at": { "type": "string", "format": "date-time" },
+    "correlation_id": { "type": "string", "minLength": 1 },
+    "causation_id": { "type": "string", "minLength": 1 },
+    "payload": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["branch_id", "product_id", "name", "variants", "modifiers", "available"],
+      "properties": {
+        "branch_id": { "type": "string", "format": "uuid" },
+        "product_id": { "type": "string", "format": "uuid" },
+        "name": { "type": "string", "minLength": 1 },
+        "variants": {
+          "type": "array",
+          "minItems": 1,
+          "description": "Each sellable variant has a tenant-unique SKU consumed by Inventory.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["variant_id", "name", "sku", "price", "available"],
+            "properties": {
+              "variant_id": { "type": "string", "format": "uuid" },
+              "name": { "type": "string", "minLength": 1 },
+              "sku": { "type": "string", "minLength": 1, "maxLength": 100 },
+              "price": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["amount", "currency"],
+                "properties": {
+                  "amount": { "type": "string", "pattern": "^(0|[1-9][0-9]*)(\\.[0-9]{1,4})?$" },
+                  "currency": { "type": "string", "pattern": "^[A-Z]{3}$" }
+                }
+              },
+              "available": { "type": "boolean" }
+            }
+          }
+        },
+        "modifiers": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["modifier_id", "name", "price_delta"],
+            "properties": {
+              "modifier_id": { "type": "string", "format": "uuid" },
+              "name": { "type": "string", "minLength": 1 },
+              "price_delta": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["amount", "currency"],
+                "properties": {
+                  "amount": { "type": "string", "pattern": "^-?(0|[1-9][0-9]*)(\\.[0-9]{1,4})?$" },
+                  "currency": { "type": "string", "pattern": "^[A-Z]{3}$" }
+                }
+              }
+            }
+          }
+        },
+        "available": { "type": "boolean" }
+      }
+    }
+  }
+}

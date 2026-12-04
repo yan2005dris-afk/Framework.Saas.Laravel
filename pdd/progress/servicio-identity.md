@@ -26,3 +26,9 @@ Salida: credenciales, sesiones/tokens y autorización de staff/customer; email c
 
 ## 7. Archivos afectados
 - src/services/identity/**; src/contracts/http/**; contracts/pacts/**; migración de identidad legacy documentada.
+
+## Corte de contratos de fase 1
+- **Contrato congelado** en `src/contracts/schemas/v1/principal-context.schema.json`: principal staff/customer con `tenant_id` opaco y scopes `owner`, `cashier`, `kitchen` o `customer`. No fija todavía transporte de autenticación, emisión de sesiones/tokens ni endpoints de login.
+- Identity valida el tenant contra Profile antes de emitir un principal; `tenant_id` solo no concede acceso. No se aceptan tenant IDs del browser como autoridad.
+- **Pendiente**: deployable Identity, credenciales/sesiones, endpoints autenticados, persistencia y Pact provider.
+- **Validación del corte**: esquema JSON Schema Draft 2020-12 válido; ejemplo de principal staff validado. El transporte de autenticación no se ha fijado en este corte.
