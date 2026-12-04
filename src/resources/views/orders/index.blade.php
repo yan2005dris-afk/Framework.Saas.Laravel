@@ -10,8 +10,8 @@
             <label>{{ __('To') }}<input type="date" name="to" value="{{ $filters['to'] ?? '' }}" class="ms-2 rounded border-gray-300"></label>
             <x-primary-button>{{ __('Filter') }}</x-primary-button>
         </form>
-        <div class="overflow-hidden rounded bg-white shadow"><table class="w-full text-left"><thead><tr class="border-b"><th class="p-3">#</th><th class="p-3">{{ __('Contact') }}</th><th class="p-3">{{ __('Status') }}</th><th class="p-3">{{ __('Total') }}</th><th class="p-3">{{ __('Created') }}</th></tr></thead><tbody>
-            @forelse ($orders as $order)<tr class="border-b"><td class="p-3"><a class="text-blue-700 underline" href="{{ route('orders.show', $order) }}">{{ $order->id }}</a></td><td class="p-3">{{ $order->contact->name }}</td><td class="p-3">{{ ucfirst($order->status) }}</td><td class="p-3">{{ $order->total }}</td><td class="p-3">{{ $order->created_at->format('Y-m-d H:i') }}</td></tr>@empty<tr><td colspan="5" class="p-4 text-gray-600">{{ __('No orders yet.') }}</td></tr>@endforelse
+        <div class="overflow-hidden rounded bg-white shadow"><table class="w-full text-left"><thead><tr class="border-b"><th class="p-3">#</th><th class="p-3">{{ __('Customer') }}</th><th class="p-3">{{ __('Status') }}</th><th class="p-3">{{ __('Total') }}</th><th class="p-3">{{ __('Created') }}</th></tr></thead><tbody>
+            @forelse ($orders as $order)<tr class="border-b"><td class="p-3"><a class="text-blue-700 underline" href="{{ route('orders.show', $order) }}">{{ $order->id }}</a></td><td class="p-3">{{ $order->customer->name }}</td><td class="p-3">{{ ucfirst($order->status) }}</td><td class="p-3">{{ $order->total }}</td><td class="p-3">{{ $order->created_at->format('Y-m-d H:i') }}</td></tr>@empty<tr><td colspan="5" class="p-4 text-gray-600">{{ __('No orders yet.') }}</td></tr>@endforelse
         </tbody></table></div>
         {{ $orders->links() }}
     </div></div>

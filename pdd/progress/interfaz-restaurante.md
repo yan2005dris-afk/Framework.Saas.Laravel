@@ -21,7 +21,7 @@ Estrategia de entrega: **Stacked PRs / Work Units** basadas en `develop` actual 
 
 Dirección visual aprobada para T3–T5: **“Etiquetas de lote del mercado”** (Impeccable, elección del usuario, 2026-12-04), camino code-led. La composición de `.impeccable/mocks/decision/model-pick.html` queda como referencia para la primera vista. `DESIGN.md` y `.impeccable/surfaces/restaurant-operations.md` fijan paleta, jerarquía, interacción de estado y adaptación responsive; revisar el riesgo de que las bandas de color parezcan empaques y mantener controles web familiares.
 
-PR #9 contiene el producto, el plan aprobado y la dirección visual. PR #10 implementa T1a; T1b se apila sobre él y elimina el CRM mientras conserva el registro de comprador que los pedidos aún requieren.
+PR #9 contiene el producto, el plan aprobado y la dirección visual. PR #10 implementa T1a; PR #11 implementa T1b y elimina el CRM mientras conserva el registro de comprador que los pedidos aún requieren. PR #12 implementa T2 con `Customer`/`customer_id` y actualiza las órdenes. `CustomerMigrationTest` comprueba identidad, datos del comprador, tenant y vínculo del pedido usando una base efímera; la suite completa pasó con 41 pruebas y 183 aserciones.
 
 T1a y T1b son entregas apiladas separadas para respetar el máximo de 600 líneas por PR. Ambas se apoyan en la base de pedidos actual; T2 migra los datos de comprador después de retirar el CRM. T3 fija la dirección visual antes de su código; T4/T5 heredan el sistema visual. Si el trabajo de reservas no está integrado, T5 espera sin añadir enlaces rotos.
 

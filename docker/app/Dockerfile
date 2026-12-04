@@ -4,10 +4,11 @@ RUN apk add --no-cache \
         git \
         unzip \
         libpq-dev \
+        sqlite-dev \
         icu-dev \
         libzip-dev \
         oniguruma-dev \
-    && docker-php-ext-install pdo pdo_pgsql intl zip opcache
+    && docker-php-ext-install pdo pdo_pgsql pdo_sqlite intl zip opcache
 
 RUN { \
         echo 'opcache.enable=1'; \

@@ -21,8 +21,8 @@ El cambio se ejecutará en work units apiladas desde `develop`, con aprobación 
 ## Tasks
 
 - [x] T1a: Retirar proyectos/tareas y sus registros demo; conservar intacto el modelo Contact temporalmente usado por pedidos.
-- [ ] T1b: Retirar el módulo CRM de contactos y todos sus accesos; mantener los datos de pedido para la migración T2.
-- [ ] T2: Migrar `Contact` a `Customer` y actualizar los contratos de pedidos y documentación.
+- [x] T1b: Retirar el módulo CRM de contactos y todos sus accesos; mantener los datos de pedido para la migración T2.
+- [x] T2: Migrar `Contact` a `Customer` y actualizar los contratos de pedidos y documentación.
 - [ ] T3: Establecer la identidad visual aprobada y rediseñar layout, navegación, entrada pública, auth y dashboard.
 - [ ] T4: Rediseñar pantallas de menú, productos y operación de pedidos para escritorio y móvil.
 - [ ] T5: Integrar las pantallas de reservas con el backend de reservas ya disponible y cerrar accesibilidad/responsive.
@@ -37,3 +37,7 @@ El cambio se ejecutará en work units apiladas desde `develop`, con aprobación 
 - L6: T1 se divide en T1a y T1b apilados porque el diff de retiro legacy combinado supera las 600 líneas por PR.
 - L7: T1a quedó en el PR #10, apilado sobre el PR documental #9; la migración destructiva no se ejecutó contra ninguna base local.
 - L8: T1b retira la interfaz CRM y sus datos demo; `Contact` permanece solo para el flujo de pedidos hasta T2.
+- L9: T1b quedó en el PR #11 sobre #10. T2 renombra las tablas/clave para conservar IDs, tenants, comprador e historial de pedidos, y elimina company/notes.
+- L10: Se añadió cobertura de migración que reconstruye un esquema legado en una base de prueba efímera y comprueba que cliente, tenant e identidad del pedido se conservan.
+- L11: La aplicación y las vistas de pedido ya usan `Customer`/`customer_id`; el diff queda pendiente de validación en runtime y publicación del PR T2.
+- L12: La migración pasó en SQLite efímero y la suite completa quedó en 41 pruebas aprobadas (183 aserciones); `docker/app/Dockerfile` ahora incluye `pdo_sqlite`, como requiere phpunit.xml.
