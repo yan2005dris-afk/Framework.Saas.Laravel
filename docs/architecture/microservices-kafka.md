@@ -1,0 +1,17 @@
+# Microservices platform boundary
+
+## Ownership
+
+- `src/apps/restaurant-web` is reserved for the future web BFF. The current Laravel app stays in place and is not migrated by this work.
+- Each `src/services/<name>` owns its HTTP API, database, migrations, secrets and data lifecycle. Services never read another service's database.
+- `src/contracts` owns versioned OpenAPI, event schemas and Pact artifacts; `infra` owns local shared infrastructure only. Kafka carries asynchronous domain events; HTTP is for synchronous queries/commands that need an immediate response.
+
+## Runtime and event boundary
+
+The initial template will use Laravel 13, PHP 8.4, PHP-FPM and Nginx. `/up` is the process health endpoint; `/api/v1/health` is the versioned service contract. The local Kafka broker is single-node KRaft for development, not production. Events use the versioned envelope in `src/contracts/events/v1/event-envelope.schema.json`; consumers must tolerate duplicate delivery and ignore unsupported schema versions, while producers preserve published field meanings. Tenant, correlation and causation identifiers travel in the envelope; do not put credentials or unnecessary personal data in events.
+
+## Compatibility and deferred reliability work
+
+Pact provider verification, Pact Broker publication and `can-i-deploy` remain pending as explicit T4 work in the PDD task. Transactional outbox/inbox, idempotent persistence, retry/redelivery and dead-letter handling remain explicit T5 work. Neither is claimed as implemented by this base. Production deployment must add authenticated/encrypted Kafka, per-service ACLs, topic retention/replication, secret management, observability and an approved schema-compatibility policy before carrying production traffic.
+
+For local verification, start Kafka with `docker compose -f infra/kafka/compose.yml up -d --wait`. The service template and its checks are delivered in the dependent T1 change.
