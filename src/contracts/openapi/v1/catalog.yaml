@@ -37,6 +37,7 @@ paths:
                     type: array
                     items: { $ref: '#/components/schemas/Product' }
         '404': { description: Tenant and branch slug pair was not found. }
+        '503': { description: Restaurant Profile is unavailable or returned an invalid branch context. }
 components:
   schemas:
     Money:
