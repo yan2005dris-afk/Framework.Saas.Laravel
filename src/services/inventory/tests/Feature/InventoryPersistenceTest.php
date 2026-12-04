@@ -4,6 +4,8 @@ namespace Tests\Feature;
 
 use App\Models\StockItem;
 use App\Models\StockMovement;
+use App\Models\InventoryReservation;
+use App\Models\InventoryReservationItem;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -93,6 +95,77 @@ class InventoryPersistenceTest extends TestCase
                 ]);
             }
         }
+    }
+
+    public function test_reservation_command_is_idempotent_per_tenant_and_persists_payload_hash(): void
+    {
+        $reservation = InventoryReservation::query()->create($this->reservationData());
+        $otherTenant = InventoryReservation::query()->create($this->reservationData([
+            'tenant_id' => 'd1a17fa4-96d2-4f06-b55e-57bf82a6aa00',
+        ]));
+
+        $this->assertSame(str_repeat('a', 64), $reservation->command_hash);
+        $this->assertNotSame($reservation->tenant_id, $otherTenant->tenant_id);
+        $this->assertDatabaseCount('inventory_reservations', 2);
+
+        $this->expectException(QueryException::class);
+        InventoryReservation::query()->create($this->reservationData([
+            'command_hash' => str_repeat('b', 64),
+        ]));
+    }
+
+    public function test_reservation_item_cannot_cross_tenant_or_branch_scope(): void
+    {
+        $stock = StockItem::query()->create([
+            'tenant_id' => '6cc488bd-2b57-4646-aa08-9a22fbde70c4',
+            'branch_id' => '6bff3b87-fda6-4c0d-b61a-52c805dfd00f',
+            'sku' => 'COFFEE-12OZ',
+        ]);
+        $reservation = InventoryReservation::query()->create($this->reservationData([
+            'branch_id' => 'c3c50125-8377-41a4-8b2e-95957c70c90a',
+        ]));
+
+        $this->expectException(QueryException::class);
+        InventoryReservationItem::query()->create([
+            'reservation_id' => $reservation->id,
+            'stock_item_id' => $stock->id,
+            'tenant_id' => $stock->tenant_id,
+            'branch_id' => $stock->branch_id,
+            'sku' => $stock->sku,
+            'quantity' => 1,
+        ]);
+    }
+
+    public function test_reservation_item_quantity_must_be_positive_in_database(): void
+    {
+        $stock = StockItem::query()->create([
+            'tenant_id' => '6cc488bd-2b57-4646-aa08-9a22fbde70c4',
+            'branch_id' => '6bff3b87-fda6-4c0d-b61a-52c805dfd00f',
+            'sku' => 'COFFEE-12OZ',
+        ]);
+        $reservation = InventoryReservation::query()->create($this->reservationData());
+
+        $this->expectException(QueryException::class);
+        InventoryReservationItem::query()->create([
+            'reservation_id' => $reservation->id,
+            'stock_item_id' => $stock->id,
+            'tenant_id' => $stock->tenant_id,
+            'branch_id' => $stock->branch_id,
+            'sku' => $stock->sku,
+            'quantity' => 0,
+        ]);
+    }
+
+    private function reservationData(array $overrides = []): array
+    {
+        return array_merge([
+            'tenant_id' => '6cc488bd-2b57-4646-aa08-9a22fbde70c4',
+            'branch_id' => '6bff3b87-fda6-4c0d-b61a-52c805dfd00f',
+            'command_id' => '39619a8a-5cbe-48db-83e0-46e9c9603172',
+            'command_hash' => str_repeat('a', 64),
+            'order_id' => 'd43d4779-6812-4672-805d-73c8a5f91533',
+            'expires_at' => now()->addMinutes(15),
+        ], $overrides);
     }
 
     private function createMovement(): StockMovement
