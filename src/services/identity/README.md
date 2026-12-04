@@ -17,9 +17,13 @@ curl --fail http://localhost:8082/api/v1/health
 
 PostgreSQL has no published host port. Use a distinct secret per environment; `identity_pg_data` belongs only to this service.
 
+## Token key configuration
+
+Access tokens use RS256 with a private RSA key of at least 2048 bits. Compose mounts `${IDENTITY_JWT_KEYS_DIR:-./docker/jwt-keys}` read-only at `/run/secrets/identity`; locally that ignored directory may be empty, so the service health check still starts but token issuance fails closed until keys are present. Create a local key pair from this service directory with `mkdir -p docker/jwt-keys && openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out docker/jwt-keys/private.pem && openssl pkey -in docker/jwt-keys/private.pem -pubout -out docker/jwt-keys/public.pem`. Configure `IDENTITY_JWT_PRIVATE_KEY_PATH`, `IDENTITY_JWT_ACTIVE_KID`, and `IDENTITY_JWT_ISSUER`. Configure `IDENTITY_JWT_PUBLIC_KEY_PATHS` as a JSON object mapping each `kid` to a public-key PEM path, including retired keys until all access tokens signed by them have expired plus clock skew. Keep keys out of the image and repository. The access-token audience is fixed to `restaurant-services`; default access TTL is 300 seconds.
+
 ## Persistence and migration boundary
 
-Customer email is normalized to lowercase and unique per tenant for customer principals. Scope assignment permits only `owner`, `cashier`, and `kitchen` for staff, or `customer` for customer principals. Credential material is stored only in a `credential_hash` field and hidden from model serialization. Login/registration endpoints, authentication transport, sessions/tokens, and legacy account migration are not part of this foundation.
+Customer email is normalized to lowercase and unique per tenant for customer principals. Scope assignment permits only `owner`, `cashier`, and `kitchen` for staff, or `customer` for customer principals. Credential material is stored only in a `credential_hash` field and hidden from model serialization. This cut adds internal access-token signing; refresh-session persistence, login/registration/refresh/logout HTTP endpoints, runtime workload mTLS enforcement, JWKS publication, and legacy account migration remain later cuts.
 
 No legacy records are changed or deleted here. A later migration must use an explicit reversible cutover: dry-run source/target counts, copy with a stable old-ID-to-principal-ID mapping, verify tenant/email/scope parity, switch reads behind a reversible flag, and retain the source until acceptance. Rollback switches reads back; cleanup is a separate approved operation.
 

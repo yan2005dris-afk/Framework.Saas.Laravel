@@ -30,7 +30,7 @@ Salida: credenciales, sesiones/tokens y autorización de staff/customer; email c
 ## Corte de contratos de fase 1
 - **Contrato de principal congelado** en `src/contracts/schemas/v1/principal-context.schema.json`: principal staff/customer con `tenant_id` opaco y scopes `owner`, `cashier`, `kitchen` o `customer`. La decisión de transporte se documenta abajo y se especifica en OpenAPI.
 - Antes de invocar Identity, el BFF resuelve el tenant con Profile y obtiene `tenant_id`: usa la resolución tenant+branch para pedidos QR y `GET /api/v1/tenants/{tenantSlug}` para login staff sin sucursal. El resolver tenant-only está en el PR #40. Identity autentica el workload y exige un UUID de tenant bien formado como scope; falla cerrada si falta o es inválido. No consulta Profile en este flujo; `tenant_id` solo no concede acceso y nunca se acepta como autoridad desde el browser. El BFF responde 404 si Profile no resuelve el contexto.
-- **Pendiente**: deployable Identity, credenciales/sesiones, implementación de endpoints, persistencia y Pact provider.
+- **Pendiente**: credenciales/sesiones, implementación de endpoints y Pact provider.
 - **Validación del corte original**: esquema JSON Schema Draft 2020-12 válido; ejemplo de principal staff validado.
 
 ## Contrato HTTP de autenticación
@@ -38,6 +38,12 @@ Salida: credenciales, sesiones/tokens y autorización de staff/customer; email c
 - Fija mTLS del workload BFF, `tenant_id` derivado de Profile, JWT access corto, refresh opaco hasheado y rotatorio, cookie BFF `SameSite=Lax` y protección CSRF de Laravel.
 - Validación: YAML parseado, 5 operaciones y referencias locales revisadas; `git diff --check` limpio; revisión independiente sin bloqueos; Pandorx PR-size **342/600 líneas**.
 - Lint semántico OpenAPI: `not_run`, Spectral/Redocly no están instalados. La implementación de tokens y los Pact provider tests quedan para el siguiente corte.
+
+## Corte T2a: firma de access tokens
+- Plan aprobado y movido a `pdd/progress/identity-token-core.md`.
+- Este PR implementa RS256, claims canónicos, keyring por `kid` y configuración del access token. No expone rutas HTTP.
+- La persistencia y rotación de refresh queda en el segundo PR del mismo plan; endpoints de login/registro/refresh/logout, enforcement runtime de mTLS y JWKS siguen después.
+- Evidencia parcial del PR JWT/access: Docker PHPUnit **15 tests, 57 assertions**; Compose config y `git diff --check` correctos; revisión independiente sin blockers; PR-size **451/600 líneas** (por encima de la recomendación orientativa de 400, bajo el límite estricto).
 
 ## Decisión aprobada: autenticación BFF e Identity
 - El navegador usa únicamente una cookie de sesión Laravel del BFF, con `HttpOnly`, `Secure` en producción y `SameSite=Lax`; tokens de Identity no se entregan ni almacenan en el browser. El BFF regenera la sesión al autenticar y la invalida al cerrar sesión. Las mutaciones del BFF requieren protección CSRF de Laravel; se valida `Origin` cuando el navegador lo envía.
@@ -47,7 +53,8 @@ Salida: credenciales, sesiones/tokens y autorización de staff/customer; email c
 - Las peticiones del browser no contienen un `tenant_id` autoritativo. En flujos QR/menú, el BFF resuelve el par tenant+branch; para login staff sin sucursal, resuelve el tenant por slug. En ambos casos pasa el `tenant_id` resultante a Identity solo por mTLS workload-to-workload. Identity lo usa como scope obligatorio de la operación y falla cerrada si falta; no recibe slugs ni acepta ese contexto directamente del browser.
 - Staff y customer usan login separado. Customer puede registrarse dentro del tenant actual; los scopes los asigna Identity y no son entrada del browser ni del BFF.
 - El contrato HTTP de esta decisión está en `src/contracts/http/identity-v1.yaml`. Refresh token de alta entropía es opaco, rotatorio y almacenado hashed en Identity.
-- **Pendiente antes de producción**: política de expiración/rotación concreta, verificación de email, algoritmo y ciclo de vida de claves JWT/JWKS, emisión/rotación de certificados mTLS y requisitos de audiencias por servicio. El BFF no debe reenviar cookies ni confiar en headers de principal no firmados.
+- **Decisiones de token aprobadas para T2a**: RS256 con `firebase/php-jwt` 7.2.2, audiencia común exacta `restaurant-services`, access JWT de 300 segundos, refresh family absoluta de 30 días, refresh aleatorio de 256 bits almacenado como SHA-256 y keyring por `kid` con retención de claves anteriores hasta que caduquen access tokens.
+- **Pendiente antes de producción**: verificación de email, publicación JWKS y distribución/rotación operativa de claves, emisión/rotación de certificados mTLS y audiencias dedicadas por servicio. El BFF no debe reenviar cookies ni confiar en headers de principal no firmados.
 
 ## Implementación por cortes
 - **T1 foundation listo para revisión**: deployable Laravel/PHP, PostgreSQL privada, health checks, principal con UUID estable, tenant UUID opaco sin FK cross-service, scopes staff/customer compatibles con el contrato y email customer normalizado/único por tenant.

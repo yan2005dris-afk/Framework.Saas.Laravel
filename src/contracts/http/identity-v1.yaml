@@ -255,11 +255,7 @@ components:
       properties:
         iss: { type: string, format: uri, description: Configured Identity issuer. }
         sub: { type: string, format: uuid, description: Stable principal subject ID. }
-        aud:
-          oneOf:
-            - { type: string, minLength: 1 }
-            - { type: array, minItems: 1, uniqueItems: true, items: { type: string, minLength: 1 } }
-          description: Intended internal service audience(s); each consumer verifies its own audience.
+        aud: { type: string, const: restaurant-services, description: Exact shared audience verified by every restaurant service. }
         iat: { type: integer, minimum: 0, description: Issued-at Unix time in seconds. }
         exp: { type: integer, minimum: 1, description: Expiration Unix time in seconds; access token lifetime is short. }
         jti: { type: string, format: uuid, description: Unique token identifier for audit and optional revocation checks. }
