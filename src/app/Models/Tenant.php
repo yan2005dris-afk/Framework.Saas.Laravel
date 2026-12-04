@@ -30,6 +30,16 @@ class Tenant extends Model
         return $this->hasMany(Contact::class);
     }
 
+    public function products(): HasMany
+    {
+        return $this->hasMany(Product::class);
+    }
+
+    public function orders(): HasMany
+    {
+        return $this->hasMany(Order::class);
+    }
+
     /**
      * URL absoluta del subdominio del tenant conservando esquema y puerto.
      */

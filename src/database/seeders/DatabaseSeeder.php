@@ -4,12 +4,12 @@ namespace Database\Seeders;
 
 use App\Models\Tenant;
 use App\Models\User;
+use App\Tenancy\TenantManager;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
 
 class DatabaseSeeder extends Seeder
 {
-
     /**
      * Seed the application's database.
      */
@@ -17,8 +17,9 @@ class DatabaseSeeder extends Seeder
     {
         $acme = Tenant::firstOrCreate(['slug' => 'acme'], ['name' => 'Acme Corp']);
         $globex = Tenant::firstOrCreate(['slug' => 'globex'], ['name' => 'Globex']);
+        $tenancy = app(TenantManager::class);
 
-        //User::where('email', 'demo@example.com')->update(['tenant_id' => $acme->id]);
+        // User::where('email', 'demo@example.com')->update(['tenant_id' => $acme->id]);
 
         $ana = User::updateOrCreate(
             ['email' => 'ana@acme.test'],
@@ -30,6 +31,7 @@ class DatabaseSeeder extends Seeder
             ['name' => 'Gil (Globex)', 'password' => Hash::make('password'), 'tenant_id' => $globex->id],
         );
 
+        $tenancy->setTenant($acme);
         $web = $acme->projects()->firstOrCreate(
             ['name' => 'Rediseño sitio web'],
             ['description' => 'Migración del sitio corporativo a Laravel.'],
@@ -37,6 +39,7 @@ class DatabaseSeeder extends Seeder
         $web->tasks()->firstOrCreate(['title' => 'Definir paleta de colores'], ['user_id' => $ana->id]);
         $web->tasks()->firstOrCreate(['title' => 'Maquetar landing'], ['is_done' => true]);
 
+        $tenancy->setTenant($globex);
         $erp = $globex->projects()->firstOrCreate(
             ['name' => 'Módulo inventario ERP'],
             ['description' => 'Nuevo módulo de stock para el ERP interno.'],

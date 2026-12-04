@@ -1,7 +1,7 @@
 # Task: Módulo SaaS multitenant para procesamiento de pedidos
 
 Slug: procesamiento-pedidos
-Status: active
+Status: review
 Date: 2026-12-04
 
 ## Context
@@ -20,11 +20,28 @@ S7. No incluye pagos, facturación, integración de envíos ni servicio Python.
 
 ## Tasks
 
-- [ ] T1: Generar modelos, migraciones, request y controlador base con Artisan.
-- [ ] T2: Implementar reglas de catálogo, pedido, estados y transacciones de inventario.
-- [ ] T3: Conectar rutas y vistas Blade, con listados paginados y filtros.
-- [ ] T4: Registrar verificación manual y actualizar documentación del proyecto.
+- [x] T1: Crear modelos, migraciones, request y controladores conforme a las convenciones Laravel. Los archivos se implementaron directamente en lugar de generarse con Artisan.
+- [x] T2: Implementar reglas de catálogo, pedido, estados y transacciones de inventario.
+- [x] T3: Conectar rutas y vistas Blade, con listados paginados y filtros.
+- [x] T4: Registrar evidencia disponible y actualizar documentación del proyecto.
 
 ## Log
 
 - L1: Task scaffolded for slug "procesamiento-pedidos": Módulo SaaS multitenant para procesamiento de pedidos.
+- L2: Implementación en `feature/procesamiento-pedidos`; migraciones PostgreSQL y pruebas Feature del módulo verificadas. Evidencia abajo.
+
+## Evidence
+
+- `php artisan test --filter=OrderTest`: **7 passed, 38 assertions** (SQLite Feature tests).
+- `vendor/bin/pint --test` over the 20 changed PHP files: **PASS**.
+- `php artisan test`: **34 passed, 114 assertions**.
+- Registration coverage now verifies organization creation, tenant assignment, guest session, and redirect to the new tenant's login URL.
+- `php artisan migrate --force` on a newly created PostgreSQL database `framework_migration_verify`: all 11 migrations completed, including the three order/catalog migrations and composite foreign keys.
+- Concurrent PostgreSQL check: two independent application processes attempted to confirm orders for 8 units each against stock 10. One order became `confirmed`, the other remained `pending` with insufficient-stock validation, and stock ended at 2.
+- Paginated-query check on 500 PostgreSQL orders: page size 15, total 500, 3 SQL queries (count, orders, eager-loaded contacts), **12.35 ms** measured inside the temporary Docker container. This is a local sample measurement, not a production latency target.
+- `git diff --check`: no whitespace errors.
+- Artisan `make:*` scaffolding commands were not run; the files were authored directly and verified against Laravel conventions.
+
+## Review
+
+Reviewed tenant scope, per-request context cleanup, request validation, price capture, transition rules, inventory lock ordering, PostgreSQL constraints, and eager-loaded list/detail queries. No review finding blocks the stated behavior.

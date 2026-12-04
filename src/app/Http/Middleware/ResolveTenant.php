@@ -19,6 +19,11 @@ class ResolveTenant
 {
     public function handle(Request $request, Closure $next): Response
     {
+        // TenantManager es singleton; limpiar antes de resolver evita contexto
+        // residual en procesos que atienden más de una petición.
+        $tenancy = app(TenantManager::class);
+        $tenancy->clear();
+
         $host = $request->getHost();
         $slug = str_contains($host, '.') ? explode('.', $host)[0] : null;
 
@@ -28,7 +33,7 @@ class ResolveTenant
         }
 
         $tenant = Tenant::where('slug', $slug)->firstOrFail();
-        app(TenantManager::class)->setTenant($tenant);
+        $tenancy->setTenant($tenant);
 
         // Usuario autenticado perteneciente a otro tenant → su propio subdominio.
         if ($request->user() && $request->user()->tenant_id !== $tenant->id && $request->user()->tenant) {
