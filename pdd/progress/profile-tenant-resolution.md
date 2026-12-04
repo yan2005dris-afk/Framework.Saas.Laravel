@@ -38,7 +38,7 @@ HTTP 200 with the tenant's stable public UUID, name, slug, and effective regiona
 - Added `GET /api/v1/tenants/{tenantSlug}` for the BFF to resolve tenant UUID and regional defaults without selecting a branch. The UUID remains an opaque reference, not authorization.
 - Added HTTP success and unknown-slug coverage. Docker PHPUnit: **9 tests, 26 assertions**; Compose `config --quiet`: exit 0; `git diff --check`: clean.
 - OpenAPI YAML was inspected after the change; a local YAML parser is unavailable. Semantic OpenAPI lint remains not run because Spectral/Redocly are not installed.
-- Diff-size validation will be recorded after committing the PR cut.
+- Pandorx PR-size check against `origin/develop`: **151/600 lines**.
 
 ## Verificación
 - Profile Docker PHPUnit tests, OpenAPI structural validation, Compose config, `git diff --check`.

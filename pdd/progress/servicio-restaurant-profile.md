@@ -43,5 +43,5 @@ Salida: owner de tenant, sucursal, país, timezone IANA, moneda, locale, mesas, 
 ## Resolución de tenant sin sucursal
 - **Listo para revisión**: `GET /api/v1/tenants/{tenantSlug}` devuelve el UUID público del tenant y su configuración regional efectiva, para que el BFF establezca contexto antes del login de staff sin confiar en un ID del navegador.
 - La ruta se documenta en OpenAPI y comparte el mismo esquema de respuesta regional que la resolución tenant+sucursal, sin rama ni configuración override.
-- Evidencia: Docker PHPUnit **9 tests, 26 assertions**; Compose `--profile test config --quiet` exit 0; `git diff --check` limpio. El diff-size se registra al crear el PR.
+- Evidencia: Docker PHPUnit **9 tests, 26 assertions**; Compose `--profile test config --quiet` exit 0; `git diff --check` limpio; PR-size **151/600 líneas**.
 - Lint semántico OpenAPI: `not_run`, Spectral/Redocly no están instalados. El YAML fue revisado estructuralmente.
