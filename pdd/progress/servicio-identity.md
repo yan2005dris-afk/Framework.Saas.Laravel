@@ -43,7 +43,7 @@ Salida: credenciales, sesiones/tokens y autorización de staff/customer; email c
 - Plan aprobado y movido a `pdd/progress/identity-token-core.md`.
 - PR #42 implementa RS256, claims canónicos, keyring por `kid` y configuración del access token.
 - Este PR agrega persistencia/rotación de refresh con hashes, expiración absoluta y revocación de familia por replay. Ninguno de estos cortes expone rutas HTTP.
-- Evidencia de refresh: Docker PHPUnit **19 tests, 73 assertions**; Compose config y `git diff --check` correctos. La revisión independiente no encontró blockers. PostgreSQL concurrency sigue `not_run` en la suite SQLite; PR-size **407/600 líneas**.
+- PR #43 abierto para review. Evidencia de refresh: Docker PHPUnit **19 tests, 73 assertions**; Compose config y `git diff --check` correctos. La revisión independiente no encontró blockers. PostgreSQL concurrency sigue `not_run` en la suite SQLite; PR-size **407/600 líneas**.
 
 ## Decisión aprobada: autenticación BFF e Identity
 - El navegador usa únicamente una cookie de sesión Laravel del BFF, con `HttpOnly`, `Secure` en producción y `SameSite=Lax`; tokens de Identity no se entregan ni almacenan en el browser. El BFF regenera la sesión al autenticar y la invalida al cerrar sesión. Las mutaciones del BFF requieren protección CSRF de Laravel; se valida `Origin` cuando el navegador lo envía.

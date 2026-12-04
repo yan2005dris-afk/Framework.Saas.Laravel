@@ -20,7 +20,7 @@ Identity's HTTP auth contract is merged in PR #41, but the service has no JWT si
 - [x] T1: Human approval of token-core plan.
 - [x] T2: Add maintained JWT dependency/configuration and access-token issuer.
 - [x] T3: Add refresh-family/token persistence and atomic rotation/revocation service.
-- [ ] T4: Run Identity test profile, Compose config, `git diff --check`, review and PR-size gate; open PR to `develop`.
+- [x] T4: Run Identity test profile, Compose config, `git diff --check`, review and PR-size gate; open PR #43 to `develop`.
 
 ## Log
 
