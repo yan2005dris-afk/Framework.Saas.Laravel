@@ -6,7 +6,10 @@ use App\Http\Controllers\OrderController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ProjectController;
+use App\Http\Controllers\StaffController;
 use App\Http\Controllers\TaskController;
+use App\Models\Order;
+use App\Models\User;
 use App\Tenancy\TenantManager;
 use Illuminate\Support\Facades\Route;
 
@@ -20,6 +23,13 @@ Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
+
+    Route::get('/staff', [StaffController::class, 'index'])
+        ->middleware('can:manageStaff,'.User::class)
+        ->name('staff.index');
+    Route::post('/staff', [StaffController::class, 'store'])
+        ->middleware('can:manageStaff,'.User::class)
+        ->name('staff.store');
 
     Route::get('/projects', [ProjectController::class, 'index'])->name('projects.index');
     Route::post('/projects', [ProjectController::class, 'store'])->name('projects.store');
@@ -35,14 +45,25 @@ Route::middleware('auth')->group(function () {
     Route::patch('/contacts/{contact}', [ContactController::class, 'update'])->name('contacts.update');
     Route::delete('/contacts/{contact}', [ContactController::class, 'destroy'])->name('contacts.destroy');
 
-    Route::get('/products', [ProductController::class, 'index'])->name('products.index');
-    Route::post('/products', [ProductController::class, 'store'])->name('products.store');
-    Route::patch('/products/{product}', [ProductController::class, 'update'])->name('products.update');
+    Route::get('/products', [ProductController::class, 'index'])
+        ->name('products.index');
+    Route::post('/products', [ProductController::class, 'store'])
+        ->name('products.store');
+    Route::patch('/products/{product}', [ProductController::class, 'update'])
+        ->name('products.update');
 
-    Route::get('/orders', [OrderController::class, 'index'])->name('orders.index');
-    Route::get('/orders/create', [OrderController::class, 'create'])->name('orders.create');
-    Route::post('/orders', [OrderController::class, 'store'])->name('orders.store');
-    Route::get('/orders/{order}', [OrderController::class, 'show'])->name('orders.show');
+    Route::get('/orders', [OrderController::class, 'index'])
+        ->middleware('can:viewAny,'.Order::class)
+        ->name('orders.index');
+    Route::get('/orders/create', [OrderController::class, 'create'])
+        ->middleware('can:create,'.Order::class)
+        ->name('orders.create');
+    Route::post('/orders', [OrderController::class, 'store'])
+        ->middleware('can:create,'.Order::class)
+        ->name('orders.store');
+    Route::get('/orders/{order}', [OrderController::class, 'show'])
+        ->middleware('can:view,order')
+        ->name('orders.show');
     Route::patch('/orders/{order}/status', [OrderController::class, 'updateStatus'])->name('orders.status');
 });
 

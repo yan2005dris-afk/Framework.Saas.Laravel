@@ -11,6 +11,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
 
 class OrderController extends Controller
@@ -104,6 +105,7 @@ class OrderController extends Controller
     public function updateStatus(Request $request, Order $order, OrderWorkflow $workflow): RedirectResponse
     {
         $data = $request->validate(['status' => ['required', 'in:'.implode(',', Order::STATUSES)]]);
+        Gate::authorize('updateStatus', [$order, $data['status']]);
         $workflow->transition($order, $data['status']);
 
         return to_route('orders.show', $order)->with('status', 'Estado del pedido actualizado.');
