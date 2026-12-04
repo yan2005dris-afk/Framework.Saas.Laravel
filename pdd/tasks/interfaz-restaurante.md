@@ -23,7 +23,7 @@ El cambio se ejecutará en work units apiladas desde `develop`, con aprobación 
 - [x] T1a: Retirar proyectos/tareas y sus registros demo; conservar intacto el modelo Contact temporalmente usado por pedidos.
 - [x] T1b: Retirar el módulo CRM de contactos y todos sus accesos; mantener los datos de pedido para la migración T2.
 - [x] T2: Migrar `Contact` a `Customer` y actualizar los contratos de pedidos y documentación.
-- [ ] T3a: Aplicar la identidad visual al shell autenticado, navegación por rol y dashboard.
+- [x] T3a: Aplicar la identidad visual al shell autenticado, navegación por rol y dashboard.
 - [ ] T3b: Rediseñar la landing de tenant, catálogo público y formularios auth.
 - [ ] T4a: Rediseñar checkout, tableros, lista y detalle de pedidos.
 - [ ] T4b: Rediseñar administración de productos y personal.
@@ -44,3 +44,4 @@ El cambio se ejecutará en work units apiladas desde `develop`, con aprobación 
 - L11: La aplicación y las vistas de pedido ya usan `Customer`/`customer_id`; el diff queda pendiente de validación en runtime y publicación del PR T2.
 - L12: La migración pasó en SQLite efímero y la suite completa quedó en 41 pruebas aprobadas (183 aserciones); `docker/app/Dockerfile` ahora incluye `pdo_sqlite`, como requiere phpunit.xml.
 - L13: PR #12 contiene T2; PR #8 actualiza PRD/SRS/contratos para `Customer`. T3 y T4 se dividen en unidades apiladas para mantener cada diff debajo de 600 líneas.
+- L14: PR #13 implementa T3a (shell autenticado, navegación por rol y dashboard) con 418 líneas modificadas y `git diff --check` limpio. T3b rediseña landing, catálogo público y auth desde esa base.

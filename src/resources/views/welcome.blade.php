@@ -1,72 +1,54 @@
-<!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
-    <head>
-        <meta charset="utf-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1">
-        <title>{{ config('app.name', 'Laravel') }}</title>
-        <link rel="preconnect" href="https://fonts.bunny.net">
-        <link href="https://fonts.bunny.net/css?family=figtree:400,500,600&display=swap" rel="stylesheet" />
-        @vite(['resources/css/app.css', 'resources/js/app.js'])
-    </head>
-    <body class="font-sans antialiased bg-gray-100 text-gray-900">
-        <div class="min-h-screen flex flex-col items-center justify-center px-6">
-            <div class="w-full max-w-md bg-white shadow-sm rounded-lg p-8 text-center">
-
-                <h1 class="text-2xl font-semibold">
-                    {{ $tenant?->name ?? 'SaaS Multitenant Demo' }}
-                </h1>
-
-                <p class="mt-2 text-sm text-gray-500">
-                    @if ($tenant)
-                        Accede al espacio de trabajo de {{ $tenant->name }}.
-                    @else
-                        Crea tu organización o ingresa al subdominio de la tuya
-                        (<span class="font-mono">organizacion.localhost</span>).
-                    @endif
-                </p>
-
-                <div class="mt-6 flex flex-col gap-3">
+<x-guest-layout>
+    @if ($tenant)
+        <section class="restaurant-landing" aria-labelledby="landing-title">
+            <div class="landing-copy">
+                <p class="eyebrow">GOOD FOOD, GOOD FLOW</p>
+                <h1 id="landing-title">Welcome to<br><span>{{ $tenant->name }}</span><i>.</i></h1>
+                <p class="landing-description">Fresh from our kitchen, ready for your table. Browse the menu and place your order online.</p>
+                <div class="landing-actions">
+                    <a class="button-primary landing-order-button" href="{{ route('orders.public.catalog') }}">Explore the menu <span aria-hidden="true">→</span></a>
                     @auth
-                        @if ($tenant)
-                            <a href="{{ route('dashboard') }}"
-                               class="inline-flex justify-center items-center px-4 py-2 bg-gray-800 border border-transparent rounded-md font-semibold text-xs text-white uppercase tracking-widest hover:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 transition">
-                                {{ __('Go to dashboard') }}
-                            </a>
-                        @elseif (auth()->user()->tenant)
-                            <a href="{{ auth()->user()->tenant->url(request(), '/dashboard') }}"
-                               class="inline-flex justify-center items-center px-4 py-2 bg-gray-800 border border-transparent rounded-md font-semibold text-xs text-white uppercase tracking-widest hover:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 transition">
-                                Ir a {{ auth()->user()->tenant->name }}
-                            </a>
-                        @else
-                            <p class="text-sm text-amber-600">
-                                Tu cuenta no pertenece a ninguna organización. Cierra sesión y crea una desde "Create organization".
-                            </p>
+                        @if (auth()->user()->tenant_id === $tenant->id)
+                            <a class="landing-secondary-link" href="{{ route('dashboard') }}">Team workspace <span aria-hidden="true">↗</span></a>
                         @endif
-
-                        <form method="POST" action="{{ route('logout') }}">
-                            @csrf
-                            <button type="submit"
-                                    class="inline-flex w-full justify-center items-center px-4 py-2 bg-white border border-gray-300 rounded-md font-semibold text-xs text-gray-700 uppercase tracking-widest hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 transition">
-                                {{ __('Log out') }}
-                            </button>
-                        </form>
+                    @endauth
+                </div>
+                <div class="landing-note"><span class="landing-note-mark">✳</span><span>Made with care.<br><strong>Served with a little joy.</strong></span></div>
+            </div>
+            <div class="landing-art" aria-hidden="true">
+                <div class="landing-sun"></div>
+                <div class="plate plate-outer"><div class="plate plate-inner"><span class="plate-garnish garnish-one"></span><span class="plate-garnish garnish-two"></span><span class="plate-garnish garnish-three"></span><span class="plate-center">{{ mb_substr($tenant->name, 0, 1) }}</span></div></div>
+                <div class="landing-ribbon">FRESH FROM THE PASS <span>✳</span></div>
+                <span class="landing-art-caption">A TABLE WORTH<br>COMING BACK TO</span>
+            </div>
+        </section>
+        @auth
+            @if (! auth()->user()->tenant_id)
+                <div class="landing-notice" role="status">Your account is not connected to a restaurant. Sign out and register your organization to get started.</div>
+            @endif
+        @else
+            <p class="landing-signin">Restaurant team? <a href="{{ route('login') }}">Sign in to your workspace <span aria-hidden="true">↗</span></a></p>
+        @endauth
+    @else
+        <section class="central-landing" aria-labelledby="landing-title">
+            <div class="central-copy">
+                <p class="eyebrow">A CALMER WAY TO RUN A RESTAURANT</p>
+                <h1 id="landing-title">Make service<br>feel like <span>second nature.</span></h1>
+                <p>Orders, menu and team tools, all in one place. Set up your restaurant workspace and keep the good work moving.</p>
+                <div class="landing-actions">
+                    @auth
+                        @if (auth()->user()->tenant)
+                            <a class="button-primary landing-order-button" href="{{ auth()->user()->tenant->url(request(), '/dashboard') }}">Go to {{ auth()->user()->tenant->name }} <span aria-hidden="true">→</span></a>
+                        @else
+                            <p class="landing-notice" role="status">Your account is not connected to a restaurant. Sign out and create an organization.</p>
+                        @endif
                     @else
-                        <a href="{{ route('login') }}"
-                           class="inline-flex justify-center items-center px-4 py-2 bg-gray-800 border border-transparent rounded-md font-semibold text-xs text-white uppercase tracking-widest hover:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 transition">
-                            {{ __('Log in') }}
-                        </a>
-
-                        @unless ($tenant)
-                            <a href="{{ route('register') }}"
-                               class="inline-flex justify-center items-center px-4 py-2 bg-white border border-gray-300 rounded-md font-semibold text-xs text-gray-700 uppercase tracking-widest hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 transition">
-                                {{ __('Create organization') }}
-                            </a>
-                        @endunless
+                        <a class="button-primary landing-order-button" href="{{ route('register') }}">Create your workspace <span aria-hidden="true">→</span></a>
+                        <a class="landing-secondary-link" href="{{ route('login') }}">Already have a workspace? Sign in</a>
                     @endauth
                 </div>
             </div>
-
-            <p class="mt-6 text-xs text-gray-400">Laravel v{{ \Illuminate\Foundation\Application::VERSION }} · PostgreSQL · Breeze · Tailwind v4</p>
-        </div>
-    </body>
-</html>
+            <div class="central-art" aria-hidden="true"><div class="central-orbit orbit-one"></div><div class="central-orbit orbit-two"></div><div class="central-card card-back">MENU <span>✳</span></div><div class="central-card card-front"><small>ON THE PASS</small><strong>Order<br>up.</strong><i>01 / 03</i></div><span class="central-art-caption">GOOD THINGS<br>ARE COOKING</span></div>
+        </section>
+    @endif
+</x-guest-layout>
