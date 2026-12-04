@@ -26,3 +26,9 @@ Salida: ledger de movimientos, cantidades disponibles y reservas con expiración
 
 ## 7. Archivos afectados
 - src/services/inventory/**; contracts/events/**; infraestructura Kafka; Pact de message handlers.
+
+## Corte de contratos de fase 1
+- **Contrato congelado** en `src/contracts/asyncapi/v1/inventory.yaml` y `src/contracts/schemas/v1/inventory-*.schema.json`: comandos reserve/release/adjust y resultados aceptado/rechazado/liberado/aplicado sobre el envelope común. Los rechazos incluyen código estable.
+- `command_id` es clave idempotente bajo `(tenant_id, command_id)`: el duplicado idéntico retorna el resultado registrado; reutilizarlo con payload distinto se rechaza sin mutar stock. Reserve/release usan cantidades positivas; adjust acepta delta entero firmado no nulo. Resultados repiten `command_type` para expresar si cada ítem lleva `quantity` o `delta`, junto al stock disponible resultante. Cada ítem usa el SKU de una variante de Catalog.
+- **Pendiente**: deployable Inventory, reservas transaccionales/expiración, inbox/outbox propio y Pact de message handler.
+- **Validación del corte**: esquemas JSON Schema Draft 2020-12 válidos; ejemplos de reserve/result y contraejemplos de ajuste/rechazo validados. Linter AsyncAPI no disponible (`not_run`).

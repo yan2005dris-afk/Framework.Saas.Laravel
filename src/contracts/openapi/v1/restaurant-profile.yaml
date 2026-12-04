@@ -1,0 +1,53 @@
+openapi: 3.1.0
+info:
+  title: Restaurant Profile API
+  version: 1.0.0
+  description: Public restaurant and branch context. Slugs locate a resource; identifiers never grant authority.
+servers:
+  - url: /
+paths:
+  /api/v1/tenants/{tenantSlug}/branches/{branchSlug}:
+    get:
+      operationId: resolveRestaurantBranch
+      summary: Resolve a restaurant branch and its regional settings
+      security: []
+      parameters:
+        - name: tenantSlug
+          in: path
+          required: true
+          schema: { type: string, minLength: 1, maxLength: 100 }
+        - name: branchSlug
+          in: path
+          required: true
+          schema: { type: string, minLength: 1, maxLength: 100 }
+      responses:
+        '200':
+          description: Branch resolved under the supplied tenant.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [tenant, branch, country, timezone, currency, locale]
+                properties:
+                  tenant:
+                    type: object
+                    additionalProperties: false
+                    required: [id, name, slug]
+                    properties:
+                      id: { type: string, format: uuid, description: Opaque stable tenant reference; not an authorization credential. }
+                      name: { type: string, minLength: 1 }
+                      slug: { type: string, minLength: 1 }
+                  branch:
+                    type: object
+                    additionalProperties: false
+                    required: [id, name, slug]
+                    properties:
+                      id: { type: string, format: uuid, description: Opaque stable branch reference; not an authorization credential. }
+                      name: { type: string, minLength: 1 }
+                      slug: { type: string, minLength: 1 }
+                  country: { type: string, pattern: '^[A-Z]{2}$' }
+                  timezone: { type: string, description: IANA timezone identifier. }
+                  currency: { type: string, pattern: '^[A-Z]{3}$', description: ISO 4217 currency code. }
+                  locale: { type: string, minLength: 2, maxLength: 16 }
+        '404': { description: Tenant and branch slug pair was not found. }

@@ -1,0 +1,81 @@
+openapi: 3.1.0
+info:
+  title: Restaurant Catalog API
+  version: 1.0.0
+  description: Public menu read contract. Administrative writes require an authenticated Identity principal.
+servers:
+  - url: /
+paths:
+  /api/v1/tenants/{tenantSlug}/branches/{branchSlug}/menu:
+    get:
+      operationId: getPublishedMenu
+      summary: Get the published menu for a branch
+      security: []
+      parameters:
+        - name: tenantSlug
+          in: path
+          required: true
+          schema: { type: string, minLength: 1 }
+        - name: branchSlug
+          in: path
+          required: true
+          schema: { type: string, minLength: 1 }
+      responses:
+        '200':
+          description: Published menu; unavailable products may be omitted.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [tenant_id, branch_id, currency, products]
+                properties:
+                  tenant_id: { type: string, format: uuid, description: Opaque reference resolved by Profile. }
+                  branch_id: { type: string, format: uuid, description: Opaque reference resolved by Profile. }
+                  currency: { type: string, pattern: '^[A-Z]{3}$' }
+                  products:
+                    type: array
+                    items: { $ref: '#/components/schemas/Product' }
+        '404': { description: Tenant and branch slug pair was not found. }
+components:
+  schemas:
+    Money:
+      type: object
+      additionalProperties: false
+      required: [amount, currency]
+      properties:
+        amount: { type: string, pattern: '^(0|[1-9][0-9]*)(\.[0-9]{1,4})?$', description: Decimal amount, never a floating-point JSON number. }
+        currency: { type: string, pattern: '^[A-Z]{3}$', description: ISO 4217 currency code. }
+    Product:
+      type: object
+      additionalProperties: false
+      required: [product_id, name, variants, modifiers, available]
+      properties:
+        product_id: { type: string, format: uuid }
+        name: { type: string, minLength: 1 }
+        variants:
+          type: array
+          minItems: 1
+          description: Every sellable product has at least one variant; simple products use one default variant. SKU is unique within a tenant and is the Inventory reference.
+          items: { $ref: '#/components/schemas/Variant' }
+        modifiers:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [modifier_id, name, price_delta]
+            properties:
+              modifier_id: { type: string, format: uuid }
+              name: { type: string, minLength: 1 }
+              price_delta: { $ref: '#/components/schemas/Money' }
+        available: { type: boolean }
+    Variant:
+      type: object
+      additionalProperties: false
+      required: [variant_id, name, sku, price, available]
+      properties:
+        variant_id: { type: string, format: uuid }
+        name: { type: string, minLength: 1 }
+        sku: { type: string, minLength: 1, maxLength: 100 }
+        price: { $ref: '#/components/schemas/Money' }
+        available: { type: boolean }
