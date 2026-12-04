@@ -99,7 +99,7 @@ class OrderTest extends TestCase
 
     public function test_product_catalog_creates_and_updates_products_for_the_current_tenant(): void
     {
-        [$tenant, $user] = $this->makeTenantData();
+        [$tenant, $user] = $this->makeTenantData(role: User::ROLE_OWNER);
 
         $this->actingAs($user)->post('http://acme.localhost/products', [
             'name' => 'New product', 'price' => '12.40', 'stock' => 4, 'is_active' => '1',
@@ -151,10 +151,10 @@ class OrderTest extends TestCase
     }
 
     /** @return array{Tenant, User, Contact, Product} */
-    private function makeTenantData(int $stock = 20): array
+    private function makeTenantData(int $stock = 20, string $role = User::ROLE_CASHIER): array
     {
         $tenant = Tenant::create(['name' => 'Acme', 'slug' => 'acme']);
-        $user = User::factory()->create(['tenant_id' => $tenant->id]);
+        $user = User::factory()->create(['tenant_id' => $tenant->id, 'role' => $role]);
         $contact = $tenant->contacts()->create(['name' => 'Customer']);
         $product = $tenant->products()->create([
             'name' => 'Widget', 'price' => '5.30', 'stock' => $stock, 'is_active' => true,

@@ -6,6 +6,7 @@ use App\Models\Product;
 use App\Tenancy\TenantManager;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
 
 class ProductController extends Controller
@@ -13,6 +14,7 @@ class ProductController extends Controller
     public function index(TenantManager $tenancy): View
     {
         abort_unless($tenancy->id(), 404);
+        Gate::authorize('viewAny', Product::class);
 
         return view('products.index', [
             'tenant' => $tenancy->tenant(),
@@ -23,6 +25,7 @@ class ProductController extends Controller
     public function store(Request $request, TenantManager $tenancy): RedirectResponse
     {
         abort_unless($tenancy->id(), 404);
+        Gate::authorize('create', Product::class);
         Product::create($this->validatedProduct($request, true));
 
         return to_route('products.index')->with('status', 'Producto creado.');
@@ -30,6 +33,7 @@ class ProductController extends Controller
 
     public function update(Request $request, Product $product): RedirectResponse
     {
+        Gate::authorize('update', $product);
         $product->update($this->validatedProduct($request, false));
 
         return to_route('products.index')->with('status', 'Producto actualizado.');

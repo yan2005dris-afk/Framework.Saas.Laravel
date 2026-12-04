@@ -63,6 +63,7 @@ class RegisteredUserController extends Controller
             'email' => $request->email,
             'password' => Hash::make($request->password),
             'tenant_id' => $tenant->id,
+            'role' => User::ROLE_OWNER,
         ]);
 
         event(new Registered($user));

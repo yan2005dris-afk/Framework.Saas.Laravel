@@ -34,6 +34,7 @@ class RegistrationTest extends TestCase
         $this->assertDatabaseHas('users', [
             'email' => 'test@example.com',
             'tenant_id' => $tenant->id,
+            'role' => 'owner',
         ]);
     }
 }
