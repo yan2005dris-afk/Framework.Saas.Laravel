@@ -215,7 +215,7 @@ components:
         expires_in: { type: integer, minimum: 1, description: Access token lifetime in seconds. }
         refresh_token:
           $ref: '#/components/schemas/RefreshToken'
-        refresh_expires_in: { type: integer, minimum: 1, description: Refresh token lifetime in seconds. }
+        refresh_expires_in: { type: integer, minimum: 1, description: Seconds remaining until the absolute refresh-token family expiry. }
     RefreshToken:
       type: string
       minLength: 32

@@ -20,6 +20,7 @@ services:
       IDENTITY_JWT_PRIVATE_KEY_PATH: ${IDENTITY_JWT_PRIVATE_KEY_PATH:-/run/secrets/identity/private.pem}
       IDENTITY_JWT_PUBLIC_KEY_PATHS: "${IDENTITY_JWT_PUBLIC_KEY_PATHS:-[]}"
       IDENTITY_ACCESS_TOKEN_TTL_SECONDS: ${IDENTITY_ACCESS_TOKEN_TTL_SECONDS:-300}
+      IDENTITY_REFRESH_FAMILY_TTL_SECONDS: ${IDENTITY_REFRESH_FAMILY_TTL_SECONDS:-2592000}
     volumes:
       - ${IDENTITY_JWT_KEYS_DIR:-./docker/jwt-keys}:/run/secrets/identity:ro
     command: ["sh", "-ec", "test -n \"$$APP_KEY\" || { echo 'APP_KEY is required' >&2; exit 1; }; exec php-fpm"]
@@ -82,6 +83,7 @@ services:
       IDENTITY_JWT_PRIVATE_KEY_PATH: /not-used-in-tests/private.pem
       IDENTITY_JWT_PUBLIC_KEY_PATHS: "[]"
       IDENTITY_ACCESS_TOKEN_TTL_SECONDS: 300
+      IDENTITY_REFRESH_FAMILY_TTL_SECONDS: 2592000
     command: ["composer", "test"]
 
 volumes:
