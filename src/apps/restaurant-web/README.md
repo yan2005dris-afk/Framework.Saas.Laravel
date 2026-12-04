@@ -1,0 +1,1 @@
+# Restaurant web BFF — future owner of web experience only; existing `src/` app stays unmoved until a separate compatibility-tested migration.
