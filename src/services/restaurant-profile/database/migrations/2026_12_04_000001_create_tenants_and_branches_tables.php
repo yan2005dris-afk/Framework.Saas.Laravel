@@ -9,6 +9,7 @@ return new class extends Migration {
     {
         Schema::create('tenants', function (Blueprint $table): void {
             $table->id();
+            $table->uuid('public_id')->unique();
             $table->string('name');
             $table->string('slug')->unique();
             $table->char('country_code', 2)->nullable();
@@ -20,6 +21,7 @@ return new class extends Migration {
 
         Schema::create('branches', function (Blueprint $table): void {
             $table->id();
+            $table->uuid('public_id')->unique();
             $table->foreignId('tenant_id')->constrained()->cascadeOnDelete();
             $table->string('name');
             $table->string('slug');

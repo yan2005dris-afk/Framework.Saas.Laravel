@@ -12,12 +12,12 @@ class RestaurantProfileController
         $branch = Branch::query()
             ->where('slug', $branchSlug)
             ->whereHas('tenant', fn ($query) => $query->where('slug', $tenantSlug))
-            ->with('tenant:id,name,slug,country_code,timezone,currency,locale')
+            ->with('tenant:id,public_id,name,slug,country_code,timezone,currency,locale')
             ->firstOrFail();
 
         return response()->json([
-            'tenant' => ['name' => $branch->tenant->name, 'slug' => $branch->tenant->slug],
-            'branch' => ['name' => $branch->name, 'slug' => $branch->slug],
+            'tenant' => ['id' => $branch->tenant->public_id, 'name' => $branch->tenant->name, 'slug' => $branch->tenant->slug],
+            'branch' => ['id' => $branch->public_id, 'name' => $branch->name, 'slug' => $branch->slug],
             'country' => $branch->country_code ?? $branch->tenant->country_code,
             'timezone' => $branch->timezone ?? $branch->tenant->timezone,
             'currency' => $branch->currency ?? $branch->tenant->currency,

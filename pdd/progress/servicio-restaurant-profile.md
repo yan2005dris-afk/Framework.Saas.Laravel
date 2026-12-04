@@ -34,3 +34,8 @@ Salida: owner de tenant, sucursal, país, timezone IANA, moneda, locale, mesas, 
 - **Not run**: Pact HTTP y pruebas PostgreSQL. Pact espera el contrato de Identity; la prueba actual usa SQLite, no demuestra comportamiento/concurrencia específico de PostgreSQL.
 - **Contrato de fase 1**: `src/contracts/openapi/v1/restaurant-profile.yaml` conserva slugs como localizadores públicos y define tenant/branch UUID opacos en la respuesta. El deployable del corte 1 aún necesita persistir/devolver dichos UUID antes de anunciar conformidad; no son claves de autorización.
 - **Validación del contrato**: Docker Compose parseó los YAML y reportó únicamente campos OpenAPI/AsyncAPI desconocidos para su propio esquema; no hay linter OpenAPI/AsyncAPI disponible (`not_run`). Pact provider y conformidad HTTP del deployable quedan pendientes.
+
+## Corte de referencias públicas
+- Tenant y sucursal conservan sus PK incrementales solo dentro del servicio y ahora tienen `public_id` UUID estable, generado por el servidor y expuesto como `tenant.id` / `branch.id` según OpenAPI. El identificador público no autentica ni autoriza.
+- La migración 000002 agrega y backfillea UUIDs en bases ya migradas; su rollback elimina las columnas. El lookup continúa ligado por ambos slugs y mantiene la precedencia de configuración regional.
+- Evidencia: Docker PHPUnit **7 tests, 23 assertions**; backfill de filas legacy y rollback comprobados; Compose `--profile test config --quiet` exit 0; `git diff --check` limpio.
