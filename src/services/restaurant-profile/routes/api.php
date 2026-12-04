@@ -10,3 +10,4 @@ Route::get('/v1/health', fn () => response()->json([
 ]));
 
 Route::get('/v1/tenants/{tenantSlug}/branches/{branchSlug}', [RestaurantProfileController::class, 'show']);
+Route::get('/v1/tenants/{tenantSlug}', [RestaurantProfileController::class, 'showTenant']);

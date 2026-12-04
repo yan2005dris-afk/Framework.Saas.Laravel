@@ -17,7 +17,7 @@ curl --fail http://localhost:8081/api/v1/health
 
 The PostgreSQL container has no published port and joins only the service's internal `private-db` network. Set distinct credentials and a managed private network/secret store in each deployment environment. The named volume persists this service's data independently.
 
-Profile lookup: `GET /api/v1/tenants/{tenantSlug}/branches/{branchSlug}`. Tenant and branch are resolved together by the service; a branch slug belonging to another tenant does not resolve. Admin write operations are intentionally not exposed until the Identity principal/scopes contract is available.
+Profile lookup: `GET /api/v1/tenants/{tenantSlug}` resolves the tenant's opaque UUID and regional defaults for BFF context establishment. `GET /api/v1/tenants/{tenantSlug}/branches/{branchSlug}` resolves a branch under that tenant and applies branch-level regional overrides; a branch slug belonging to another tenant does not resolve. Slugs are public locators only. The browser must not supply tenant IDs as authority, and the BFF passes the resolved UUID to Identity only over its authenticated workload channel. Admin write operations are intentionally not exposed until the Identity principal/scopes contract is available.
 
 ## Verify
 
