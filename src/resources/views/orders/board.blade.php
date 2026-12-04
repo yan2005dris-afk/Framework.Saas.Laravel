@@ -1,26 +1,41 @@
+@section('page-title', $board === 'kitchen' ? 'Kitchen board' : 'Cashier board')
 <x-app-layout>
-    <x-slot name="header">
-        <div class="flex items-center justify-between">
-            <h2 class="font-semibold text-xl text-gray-800 leading-tight">{{ $board === 'kitchen' ? __('Kitchen orders') : __('Cashier orders') }}</h2>
-            <a class="text-blue-700 underline" href="{{ route('orders.index') }}">{{ __('All orders') }}</a>
+    @php
+        $lanes = [
+            'pending' => ['title' => 'New tickets', 'hint' => 'Just came in', 'orders' => $orders->getCollection()->where('status', 'pending'), 'accent' => 'lane-coral'],
+            'preparing' => ['title' => 'In progress', 'hint' => 'Being prepared', 'orders' => $orders->getCollection()->where('status', 'preparing'), 'accent' => 'lane-lime'],
+            'ready' => ['title' => 'Ready to go', 'hint' => $board === 'kitchen' ? 'Hand off to the pass' : 'Ready for collection', 'orders' => $orders->getCollection()->where('status', 'ready'), 'accent' => 'lane-ink'],
+        ];
+    @endphp
+    <section class="board-page">
+        <div class="operations-intro board-intro"><div><p class="eyebrow">THE PASS · LIVE WORKFLOW</p><h1>{{ $board === 'kitchen' ? 'Kitchen board' : 'Cashier board' }}<span>.</span></h1><p>{{ $board === 'kitchen' ? 'Keep every ticket moving from prep to the pass.' : 'A clear handoff from new order to completed.' }}</p></div><a href="{{ route('orders.index') }}" class="board-all-link">All orders <span aria-hidden="true">↗</span></a></div>
+        @if (session('status'))<div class="operation-alert operation-success" role="status"><span aria-hidden="true">✓</span>{{ session('status') }}</div>@endif
+        <div class="board-summary"><span class="board-live-dot"></span><strong>{{ $orders->total() }}</strong><span>active {{ \Illuminate\Support\Str::plural('ticket', $orders->total()) }}</span><span class="board-summary-divider"></span><span>{{ ucfirst($board) }} view</span></div>
+        <div class="order-lanes">
+            @foreach ($lanes as $status => $lane)
+                <section class="order-lane {{ $lane['accent'] }}" aria-labelledby="lane-{{ $status }}">
+                    <header class="lane-heading"><div><span class="lane-status-mark"></span><h2 id="lane-{{ $status }}">{{ $lane['title'] }}</h2><span class="lane-count">{{ $lane['orders']->count() }}</span></div><p>{{ $lane['hint'] }}</p></header>
+                    <div class="lane-orders">
+                        @forelse ($lane['orders'] as $order)
+                            <article class="ticket-card">
+                                <div class="ticket-card-top"><a href="{{ route('orders.show', $order) }}" class="ticket-number">#{{ $order->id }}</a><time datetime="{{ $order->created_at->toIso8601String() }}">{{ $order->created_at->format('H:i') }}</time></div>
+                                <h3>{{ $order->customer->name }}</h3>
+                                <ul class="ticket-items">@foreach ($order->items as $item)<li><span>{{ $item->quantity }} ×</span>{{ $item->product->name }}</li>@endforeach</ul>
+                                <div class="ticket-card-bottom"><strong>${{ number_format((float) $order->total, 2) }}</strong><a href="{{ route('orders.show', $order) }}">Details <span aria-hidden="true">→</span></a></div>
+                                @php
+                                    $actions = $board === 'kitchen'
+                                        ? match ($order->status) { 'pending' => ['preparing'], 'preparing' => ['ready'], default => [] }
+                                        : match ($order->status) { 'pending' => ['preparing', 'cancelled'], 'preparing' => ['ready', 'cancelled'], 'ready' => ['completed', 'cancelled'], default => [] };
+                                @endphp
+                                @if ($actions)<div class="ticket-actions">@foreach ($actions as $nextStatus)@can('updateStatus', [$order, $nextStatus])<form method="POST" action="{{ route('orders.status', $order) }}">@csrf @method('PATCH')<input type="hidden" name="status" value="{{ $nextStatus }}"><button @class(['ticket-action-button', 'ticket-action-danger' => $nextStatus === 'cancelled'])>{{ $nextStatus === 'cancelled' ? __('Cancel') : __('Move to :status', ['status' => $nextStatus]) }} <span aria-hidden="true">{{ $nextStatus === 'cancelled' ? '×' : '→' }}</span></button></form>@endcan @endforeach</div>@endif
+                            </article>
+                        @empty
+                            <div class="lane-empty"><span aria-hidden="true">✳</span><p>No tickets here</p></div>
+                        @endforelse
+                    </div>
+                </section>
+            @endforeach
         </div>
-    </x-slot>
-    <div class="py-8"><div class="mx-auto max-w-7xl space-y-4 sm:px-6 lg:px-8">
-        @if (session('status'))<div class="rounded bg-green-100 p-3 text-green-800">{{ session('status') }}</div>@endif
-        @forelse ($orders as $order)
-            <article class="rounded bg-white p-5 shadow">
-                <div class="flex flex-wrap justify-between gap-3"><h3 class="font-semibold">{{ __('Order') }} #{{ $order->id }} — {{ $order->customer->name }}</h3><span>{{ ucfirst($order->status) }} · {{ $order->total }}</span></div>
-                <ul class="mt-3 list-disc ps-5">@foreach ($order->items as $item)<li>{{ $item->quantity }} × {{ $item->product->name }}</li>@endforeach</ul>
-                @php
-                    $actions = $board === 'kitchen'
-                        ? match ($order->status) { 'pending' => ['preparing'], 'preparing' => ['ready'], default => [] }
-                        : match ($order->status) { 'pending' => ['preparing', 'cancelled'], 'preparing' => ['ready', 'cancelled'], 'ready' => ['completed', 'cancelled'], default => [] };
-                @endphp
-                @if ($actions)<div class="mt-4 flex flex-wrap gap-3">@foreach ($actions as $status)<form method="POST" action="{{ route('orders.status', $order) }}">@csrf @method('PATCH')<input type="hidden" name="status" value="{{ $status }}"><x-secondary-button>{{ $status === 'cancelled' ? __('Cancel order') : __('Set status to :status', ['status' => $status]) }}</x-secondary-button></form>@endforeach</div>@endif
-            </article>
-        @empty
-            <p class="rounded bg-white p-5 text-gray-600 shadow">{{ __('No active orders.') }}</p>
-        @endforelse
-        {{ $orders->links() }}
-    </div></div>
+        <div class="orders-pagination board-pagination">{{ $orders->links() }}</div>
+    </section>
 </x-app-layout>
