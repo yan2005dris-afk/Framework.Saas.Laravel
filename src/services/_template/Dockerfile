@@ -1,7 +1,8 @@
 FROM php:8.4-fpm-alpine AS base
 
-RUN apk add --no-cache libgcc librdkafka \
-    && apk add --no-cache --virtual .build-deps $PHPIZE_DEPS librdkafka-dev \
+RUN apk add --no-cache libgcc librdkafka postgresql-libs \
+    && apk add --no-cache --virtual .build-deps $PHPIZE_DEPS librdkafka-dev postgresql-dev \
+    && docker-php-ext-install pdo_pgsql \
     && pecl install rdkafka-6.0.5 \
     && docker-php-ext-enable rdkafka \
     && apk del .build-deps
@@ -9,10 +10,10 @@ RUN apk add --no-cache libgcc librdkafka \
 WORKDIR /var/www/html
 
 FROM base AS test
-RUN apk add --no-cache libffi \
-    && apk add --no-cache --virtual .ffi-build-deps $PHPIZE_DEPS libffi-dev \
-    && docker-php-ext-install ffi \
-    && apk del .ffi-build-deps \
+RUN apk add --no-cache libffi sqlite-libs \
+    && apk add --no-cache --virtual .test-build-deps $PHPIZE_DEPS libffi-dev sqlite-dev \
+    && docker-php-ext-install ffi pdo_sqlite \
+    && apk del .test-build-deps \
     && printf 'ffi.enable=true\n' > /usr/local/etc/php/conf.d/ffi.ini
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 COPY composer.json ./
