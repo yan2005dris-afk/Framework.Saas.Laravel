@@ -9,6 +9,7 @@ services:
       APP_KEY: ${APP_KEY:-}
       SERVICE_NAME: catalog
       SERVICE_VERSION: ${SERVICE_VERSION:-0.1.0}
+      PROFILE_SERVICE_URL: ${PROFILE_SERVICE_URL:-http://restaurant-profile-web}
       DB_CONNECTION: pgsql
       DB_HOST: catalog-db
       DB_PORT: 5432
