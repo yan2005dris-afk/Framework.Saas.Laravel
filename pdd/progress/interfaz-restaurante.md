@@ -25,7 +25,7 @@ Dirección visual aprobada para T3–T5: **“Etiquetas de lote del mercado”**
 
 PR #9 contiene el producto, el plan aprobado y la dirección visual. PR #10 implementa T1a; PR #11 implementa T1b y elimina el CRM mientras conserva el registro de comprador que los pedidos aún requieren. PR #12 implementa T2 con `Customer`/`customer_id` y actualiza las órdenes. PR #8 sincroniza PRD/SRS/contratos con Customer. `CustomerMigrationTest` comprueba identidad, datos del comprador, tenant y vínculo del pedido usando una base efímera; la suite completa pasó con 41 pruebas y 183 aserciones.
 
-T1a y T1b son entregas apiladas separadas para respetar el máximo de 600 líneas por PR. Ambas se apoyan en la base de pedidos actual; T2 migra los datos de comprador después de retirar el CRM. T3a/T3b y T4a/T4b también se publican como PRs pequeños apilados. T3 fija la dirección visual antes de su código; T4/T5 heredan el sistema visual. Si el trabajo de reservas no está integrado, T5 espera sin añadir enlaces rotos.
+T1a y T1b son entregas apiladas separadas para respetar el máximo de 600 líneas por PR. Ambas se apoyan en la base de pedidos actual; T2 migra los datos de comprador después de retirar el CRM. T3a/T3b y T4a/T4b también se publican como PRs pequeños apilados. T3 fija la dirección visual antes de su código; T4/T5 heredan el sistema visual. Si el trabajo de reservas no está integrado, T5 espera sin añadir enlaces rotos. PR #13 implementa T3a sobre PR #12; T3b continúa desde ese shell.
 
 ## 2. Dependencias previas
 
