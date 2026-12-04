@@ -26,7 +26,7 @@ El cambio se ejecutará en work units apiladas desde `develop`, con aprobación 
 - [x] T3a: Aplicar la identidad visual al shell autenticado, navegación por rol y dashboard.
 - [x] T3b: Rediseñar la landing de tenant, catálogo público y formularios auth.
 - [x] T4a: Rediseñar checkout, tableros, lista y detalle de pedidos.
-- [ ] T4b: Rediseñar administración de productos y personal.
+- [x] T4b: Rediseñar administración de productos y personal.
 - [ ] T5: Integrar las pantallas de reservas con el backend de reservas ya disponible y cerrar accesibilidad/responsive.
 
 ## Log
@@ -47,3 +47,4 @@ El cambio se ejecutará en work units apiladas desde `develop`, con aprobación 
 - L14: PR #13 implementa T3a (shell autenticado, navegación por rol y dashboard) con 418 líneas modificadas y `git diff --check` limpio. T3b rediseña landing, catálogo público y auth desde esa base.
 - L15: PR #14 contiene T3b: portada central/tenant, catálogo/checkout y acceso/registro, con 341 líneas modificadas y `git diff --check` limpio. T4a actualiza vistas de creación, lista, detalle y tableros de pedidos sin cambiar rutas ni reglas del servidor.
 - L16: T4a conserva los contratos, roles, filtros, cambios de estado y precios de servidor; el diff de pedidos queda en 221 líneas modificadas y `git diff --check` limpio.
+- L17: T4b actualiza catálogo/productos y equipo conservando formularios, campos y permisos existentes; estados vacíos y formularios se adaptan a móvil. El diff queda en 136 líneas modificadas y `git diff --check` limpio.
