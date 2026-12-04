@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://contracts.example.invalid/schemas/v1/principal-context.schema.json",
   "title": "Authenticated principal context",
-  "description": "Authorization context issued by Identity after validating the tenant with Profile. This object is not an authentication token; tenant_id alone never grants access.",
+  "description": "Authorization context issued by Identity for an authenticated principal. The BFF establishes tenant context through Restaurant Profile and sends the resolved opaque tenant_id only over its authenticated workload channel. This object is not an authentication token; tenant_id alone never grants access.",
   "type": "object",
   "additionalProperties": false,
   "required": ["subject_id", "tenant_id", "actor_type", "scopes"],
