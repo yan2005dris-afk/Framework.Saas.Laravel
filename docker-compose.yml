@@ -3,7 +3,7 @@ services:
     build:
       context: .
       dockerfile: docker/app/Dockerfile
-    container_name: unidad3-app
+    container_name: saas.laravel-app
     working_dir: /var/www/html
     volumes:
       - ./src:/var/www/html
@@ -26,7 +26,7 @@ services:
 
   vite:
     image: node:22-alpine
-    container_name: unidad3-vite
+    container_name: saas.laravel-vite
     working_dir: /var/www/html
     volumes:
       - ./src:/var/www/html
@@ -40,7 +40,7 @@ services:
 
   db:
     image: postgres:16-alpine
-    container_name: unidad3-db
+    container_name: saas.laravel-db
     restart: unless-stopped
     environment:
       POSTGRES_DB: saas_demo
