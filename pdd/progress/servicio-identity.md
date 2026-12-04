@@ -9,7 +9,8 @@ Tamaño estimado: M (~100-400 líneas).
 Estrategia de entrega: Work item derivado de pedidos-restaurante-qr; contratos independientes, base privada y ejecución paralela según dependencias del plan padre.
 
 ## 2. Dependencias previas
-- Depende de base-microservicios-kafka y del contrato tenant de Restaurant Profile. Tanda 1 en paralelo con Catalog e Inventory.
+- Depende de `base-microservicios-kafka` y del contrato tenant/QR de Restaurant Profile, no de su despliegue. Define el principal autenticado y sus scopes de staff/customer que consumen BFF y Catalog.
+- Implementación de Tanda 1 en paralelo solo después de congelar el contrato común: tenant context de Profile, principal/scopes de Identity, producto/SKU de Catalog y reserva de Inventory. Catalog no debe depender de una base de datos ni de una llamada no versionada a Identity.
 
 ## 3. Specs numeradas
 - **S1**: Microservicio Identity — Separar autenticación/autorización de staff y customers por tenant en un servicio independiente con PostgreSQL privado, email único dentro del tenant para customer y APIs/eventos con contratos Pact.
