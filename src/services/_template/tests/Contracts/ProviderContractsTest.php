@@ -27,14 +27,32 @@ final class ProviderContractsTest extends TestCase
         $root = dirname(__DIR__, 2);
         $this->server = new Process([
             PHP_BINARY, '-S', "127.0.0.1:{$this->port}", $root.'/tests/Contracts/provider-router.php',
-        ], $root);
+        ], $root, [
+            'APP_ENV' => 'testing',
+            'APP_DEBUG' => 'true',
+            'APP_KEY' => 'base64:'.base64_encode(random_bytes(32)),
+            'SERVICE_NAME' => 'service-template',
+            'SERVICE_VERSION' => '0.1.0',
+        ]);
         $this->server->start();
         $deadline = microtime(true) + 10;
+        $statusCode = 0;
+        $response = false;
+        $context = stream_context_create(['http' => [
+            'header' => "Accept: application/json\r\n",
+            'ignore_errors' => true,
+        ]]);
         do {
             usleep(100_000);
-            $ready = @file_get_contents("http://127.0.0.1:{$this->port}/api/v1/health");
-        } while ($ready === false && microtime(true) < $deadline && $this->server->isRunning());
-        self::assertIsString($ready, 'Laravel provider did not become ready: '.$this->server->getErrorOutput());
+            $response = @file_get_contents("http://127.0.0.1:{$this->port}/api/v1/health", false, $context);
+            $statusLine = $http_response_header[0] ?? '';
+            $statusCode = preg_match('/\s(\d{3})\s/', $statusLine, $matches) ? (int) $matches[1] : 0;
+        } while ($statusCode !== 200 && microtime(true) < $deadline && $this->server->isRunning());
+        self::assertSame(
+            200,
+            $statusCode,
+            'Laravel provider did not become ready: '.(is_string($response) ? $response : $this->server->getErrorOutput()),
+        );
     }
 
     protected function tearDown(): void
