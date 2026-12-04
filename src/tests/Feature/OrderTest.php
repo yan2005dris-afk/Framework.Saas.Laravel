@@ -15,7 +15,7 @@ class OrderTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_order_prices_are_captured_and_confirmation_and_cancellation_mutate_stock_once(): void
+    public function test_order_uses_server_prices_and_reserves_then_releases_stock_once(): void
     {
         [$tenant, $user, $contact, $product] = $this->makeTenantData();
 
@@ -32,6 +32,7 @@ class OrderTest extends TestCase
         $order = Order::query()->firstOrFail();
         $response->assertRedirect(route('orders.show', $order));
         $this->assertSame('26.50', $order->total);
+        $this->assertTrue($order->inventory_reserved);
         $this->assertDatabaseHas('order_items', [
             'order_id' => $order->id,
             'product_id' => $product->id,
@@ -40,35 +41,133 @@ class OrderTest extends TestCase
             'subtotal' => '26.50',
         ]);
 
-        $this->patch("http://acme.localhost/orders/{$order->id}/status", ['status' => 'confirmed'])->assertRedirect();
         $this->assertSame(15, $product->fresh()->stock);
 
+        $this->patch("http://acme.localhost/orders/{$order->id}/status", ['status' => 'ready'])->assertSessionHasErrors('status');
+        $this->assertSame(15, $product->fresh()->stock);
         $this->patch("http://acme.localhost/orders/{$order->id}/status", ['status' => 'preparing'])->assertRedirect();
+        $this->assertSame(15, $product->fresh()->stock);
+
+        $this->patch("http://acme.localhost/orders/{$order->id}/status", ['status' => 'ready'])->assertRedirect();
         $this->patch("http://acme.localhost/orders/{$order->id}/status", ['status' => 'cancelled'])->assertRedirect();
+        $this->assertFalse($order->fresh()->inventory_reserved);
         $this->assertSame(20, $product->fresh()->stock);
 
         $this->patch("http://acme.localhost/orders/{$order->id}/status", ['status' => 'cancelled'])->assertSessionHasErrors('status');
         $this->assertSame(20, $product->fresh()->stock);
+
+        $this->actingAs($user)->post('http://acme.localhost/orders', [
+            'contact_id' => $contact->id,
+            'items' => [['product_id' => $product->id, 'quantity' => 1]],
+        ])->assertRedirect();
+        $completed = Order::query()->latest('id')->firstOrFail();
+        foreach (['preparing', 'ready', 'completed'] as $status) {
+            $this->patch("http://acme.localhost/orders/{$completed->id}/status", ['status' => $status])->assertRedirect();
+        }
+        $this->patch("http://acme.localhost/orders/{$completed->id}/status", ['status' => 'cancelled'])->assertSessionHasErrors('status');
+        $this->assertFalse($completed->fresh()->inventory_reserved);
+        $this->assertSame(19, $product->fresh()->stock);
     }
 
-    public function test_stock_shortage_keeps_order_pending_and_stock_unchanged(): void
+    public function test_cancelling_a_legacy_pending_order_does_not_restore_unreserved_stock(): void
     {
-        [, $user, $contact, $product] = $this->makeTenantData(stock: 2);
-        app(TenantManager::class)->setTenant($product->tenant);
-        $order = Order::create(['contact_id' => $contact->id, 'status' => 'pending', 'total' => '15.90']);
+        [$tenant, $user, $contact, $product] = $this->makeTenantData(stock: 20);
+        $order = $tenant->orders()->create([
+            'contact_id' => $contact->id, 'status' => 'pending', 'total' => '5.30',
+        ]);
+        app(TenantManager::class)->setTenant($tenant);
         $order->items()->create([
-            'product_id' => $product->id,
-            'quantity' => 3,
-            'unit_price' => '5.30',
-            'subtotal' => '15.90',
+            'product_id' => $product->id, 'quantity' => 1, 'unit_price' => '5.30', 'subtotal' => '5.30',
         ]);
 
+        $this->assertFalse($order->fresh()->inventory_reserved);
         $this->actingAs($user)
-            ->patch("http://acme.localhost/orders/{$order->id}/status", ['status' => 'confirmed'])
-            ->assertSessionHasErrors('status');
+            ->patch("http://acme.localhost/orders/{$order->id}/status", ['status' => 'cancelled'])
+            ->assertRedirect();
 
-        $this->assertSame('pending', $order->fresh()->status);
+        $this->assertSame(20, $product->fresh()->stock);
+    }
+
+    public function test_order_creation_rejects_insufficient_stock_without_creating_an_order(): void
+    {
+        [, $user, $contact, $product] = $this->makeTenantData(stock: 2);
+
+        $this->actingAs($user)
+            ->post('http://acme.localhost/orders', [
+                'contact_id' => $contact->id,
+                'items' => [
+                    ['product_id' => $product->id, 'quantity' => 2],
+                    ['product_id' => $product->id, 'quantity' => 1],
+                ],
+            ])
+            ->assertSessionHasErrors('items');
+
+        $this->assertDatabaseCount('orders', 0);
         $this->assertSame(2, $product->fresh()->stock);
+    }
+
+    public function test_public_catalog_is_active_and_tenant_scoped_and_guest_checkout_ignores_tampered_totals(): void
+    {
+        [$tenant, , , $product] = $this->makeTenantData();
+        $inactive = $tenant->products()->create([
+            'name' => 'Hidden', 'price' => '1.00', 'stock' => 5, 'is_active' => false,
+        ]);
+        $otherTenant = Tenant::create(['name' => 'Globex', 'slug' => 'globex']);
+        $foreign = $otherTenant->products()->create([
+            'name' => 'Foreign', 'price' => '1.00', 'stock' => 5, 'is_active' => true,
+        ]);
+
+        $this->get('http://acme.localhost/menu')
+            ->assertOk()
+            ->assertSee($product->name)
+            ->assertDontSee($inactive->name)
+            ->assertDontSee($foreign->name);
+
+        $this->post('http://acme.localhost/checkout', [
+            'customer_name' => 'Guest Customer',
+            'customer_phone' => '555-0100',
+            'tenant_id' => $otherTenant->id,
+            'items' => [['product_id' => $product->id, 'quantity' => 2, 'unit_price' => '0.01']],
+            'total' => '0.01',
+        ])->assertRedirect(route('orders.public.catalog'));
+
+        $order = Order::query()->firstOrFail();
+        $this->assertSame($tenant->id, $order->tenant_id);
+        $this->assertSame('10.60', $order->total);
+        $this->assertSame('Guest Customer', $order->contact->name);
+        $this->assertSame(18, $product->fresh()->stock);
+        $this->assertDatabaseHas('order_items', ['order_id' => $order->id, 'unit_price' => '5.30']);
+    }
+
+    public function test_guest_checkout_rejects_foreign_products_and_rolls_back_contact_on_stock_shortage(): void
+    {
+        [$tenant, , , $product] = $this->makeTenantData(stock: 1);
+        $otherTenant = Tenant::create(['name' => 'Globex', 'slug' => 'globex']);
+        $foreign = $otherTenant->products()->create([
+            'name' => 'Foreign', 'price' => '1.00', 'stock' => 5, 'is_active' => true,
+        ]);
+
+        $this->post('http://acme.localhost/checkout', [
+            'customer_name' => 'Guest Customer', 'customer_phone' => '555-0100',
+            'items' => [['product_id' => $foreign->id, 'quantity' => 1]],
+        ])->assertNotFound();
+
+        $inactive = $tenant->products()->create([
+            'name' => 'Hidden', 'price' => '1.00', 'stock' => 5, 'is_active' => false,
+        ]);
+        $this->post('http://acme.localhost/checkout', [
+            'customer_name' => 'Guest Customer', 'customer_phone' => '555-0100',
+            'items' => [['product_id' => $inactive->id, 'quantity' => 1]],
+        ])->assertNotFound();
+
+        $this->from('http://acme.localhost/menu')->post('http://acme.localhost/checkout', [
+            'customer_name' => 'Guest Customer', 'customer_phone' => '555-0100',
+            'items' => [['product_id' => $product->id, 'quantity' => 2]],
+        ])->assertSessionHasErrors('items');
+
+        $this->assertDatabaseCount('orders', 0);
+        $this->assertDatabaseCount('contacts', 1);
+        $this->assertSame(1, $product->fresh()->stock);
     }
 
     public function test_order_creation_rejects_contacts_and_products_from_another_tenant(): void
@@ -130,6 +229,8 @@ class OrderTest extends TestCase
         $this->post('http://localhost/products', [
             'name' => 'Central product', 'price' => '1.00', 'stock' => 1,
         ])->assertNotFound();
+        $this->get('http://localhost/menu')->assertNotFound();
+        $this->post('http://localhost/checkout', [])->assertNotFound();
     }
 
     public function test_order_list_filters_by_status_and_date(): void

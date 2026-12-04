@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Tenant;
 use App\Models\User;
+use App\Tenancy\TenantManager;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -90,27 +91,41 @@ class RoleAuthorizationTest extends TestCase
             'name' => 'Widget', 'price' => '5.30', 'stock' => 5, 'is_active' => true,
         ]);
         $order = $tenant->orders()->create([
-            'contact_id' => $contact->id, 'status' => 'confirmed', 'total' => '5.30',
+            'contact_id' => $contact->id, 'status' => 'pending', 'total' => '5.30',
+        ]);
+        app(TenantManager::class)->setTenant($tenant);
+        $order->items()->create([
+            'product_id' => $product->id, 'quantity' => 1, 'unit_price' => '5.30', 'subtotal' => '5.30',
         ]);
 
         $payload = ['contact_id' => $contact->id, 'items' => [['product_id' => $product->id, 'quantity' => 1]]];
         $this->actingAs($owner)->get('http://acme.localhost/orders')->assertOk();
+        $this->actingAs($owner)->get('http://acme.localhost/cashier/orders')->assertOk();
+        $this->actingAs($owner)->get('http://acme.localhost/kitchen/orders')->assertOk();
         $this->actingAs($owner)->post('http://acme.localhost/orders', $payload)->assertRedirect();
         $this->actingAs($cashier)->post('http://acme.localhost/orders', $payload)->assertRedirect();
         $this->actingAs($kitchen)->post('http://acme.localhost/orders', $payload)->assertForbidden();
         $this->actingAs($kitchen)->get('http://acme.localhost/orders')->assertOk();
+        $this->actingAs($cashier)->get('http://acme.localhost/cashier/orders')->assertOk();
+        $this->actingAs($cashier)->get('http://acme.localhost/kitchen/orders')->assertForbidden();
+        $this->actingAs($kitchen)->get('http://acme.localhost/cashier/orders')->assertForbidden();
+        $this->actingAs($kitchen)->get('http://acme.localhost/kitchen/orders')->assertOk()->assertSee('Widget');
         $this->actingAs($kitchen)->get("http://acme.localhost/orders/{$order->id}")->assertOk();
         $this->actingAs($kitchen)->patch("http://acme.localhost/orders/{$order->id}/status", [
             'status' => 'preparing',
         ])->assertRedirect();
         $this->assertDatabaseHas('orders', ['id' => $order->id, 'status' => 'preparing']);
         $this->actingAs($kitchen)->patch("http://acme.localhost/orders/{$order->id}/status", [
-            'status' => 'shipped',
+            'status' => 'ready',
+        ])->assertRedirect();
+        $this->assertDatabaseHas('orders', ['id' => $order->id, 'status' => 'ready']);
+        $this->actingAs($kitchen)->patch("http://acme.localhost/orders/{$order->id}/status", [
+            'status' => 'completed',
         ])->assertForbidden();
         $this->actingAs($kitchen)->patch("http://acme.localhost/orders/{$order->id}/status", [
             'status' => 'cancelled',
         ])->assertForbidden();
-        $this->assertDatabaseHas('orders', ['id' => $order->id, 'status' => 'preparing']);
+        $this->assertDatabaseHas('orders', ['id' => $order->id, 'status' => 'ready']);
     }
 
     public function test_staff_and_order_routes_fail_closed_for_another_tenant(): void
@@ -127,6 +142,7 @@ class RoleAuthorizationTest extends TestCase
         $this->actingAs($cashier)
             ->get("http://acme.localhost/orders/{$foreignOrder->id}")
             ->assertNotFound();
+        $this->actingAs($cashier)->get('http://acme.localhost/cashier/orders')->assertOk()->assertDontSee('Foreign');
         $this->get('http://localhost/orders')->assertForbidden();
         $this->get('http://localhost/staff')->assertForbidden();
     }

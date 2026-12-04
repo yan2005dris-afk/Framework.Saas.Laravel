@@ -10,17 +10,20 @@ use Illuminate\Validation\ValidationException;
 class OrderWorkflow
 {
     private const TRANSITIONS = [
-        'pending' => ['confirmed', 'cancelled'],
-        'confirmed' => ['preparing', 'cancelled'],
-        'preparing' => ['shipped', 'cancelled'],
-        'shipped' => [],
+        'pending' => ['preparing', 'cancelled'],
+        'preparing' => ['ready', 'cancelled'],
+        'ready' => ['completed', 'cancelled'],
+        'completed' => [],
         'cancelled' => [],
     ];
 
     public function transition(Order $order, string $to): Order
     {
         return DB::transaction(function () use ($order, $to): Order {
-            $lockedOrder = Order::query()->lockForUpdate()->findOrFail($order->id);
+            $lockedOrder = Order::query()
+                ->where('tenant_id', $order->tenant_id)
+                ->lockForUpdate()
+                ->findOrFail($order->id);
 
             if (! in_array($to, self::TRANSITIONS[$lockedOrder->status] ?? [], true)) {
                 throw ValidationException::withMessages([
@@ -28,17 +31,21 @@ class OrderWorkflow
                 ]);
             }
 
-            if ($to === 'confirmed' || ($to === 'cancelled' && in_array($lockedOrder->status, ['confirmed', 'preparing'], true))) {
-                $this->mutateInventory($lockedOrder, $to === 'confirmed' ? -1 : 1);
+            if ($to === 'cancelled' && $lockedOrder->inventory_reserved) {
+                $this->restoreInventory($lockedOrder);
             }
 
-            $lockedOrder->update(['status' => $to]);
+            $updates = ['status' => $to];
+            if (in_array($to, ['cancelled', 'completed'], true)) {
+                $updates['inventory_reserved'] = false;
+            }
+            $lockedOrder->update($updates);
 
             return $lockedOrder->refresh();
         }, 3);
     }
 
-    private function mutateInventory(Order $order, int $direction): void
+    private function restoreInventory(Order $order): void
     {
         $items = $order->items()->orderBy('product_id')->get();
         if ($items->isEmpty()) {
@@ -48,6 +55,7 @@ class OrderWorkflow
         $quantities = $items->groupBy('product_id')->map(fn ($lines) => $lines->sum('quantity'));
         $products = Product::query()
             ->whereKey($quantities->keys())
+            ->where('tenant_id', $order->tenant_id)
             ->orderBy('id')
             ->lockForUpdate()
             ->get()
@@ -60,13 +68,7 @@ class OrderWorkflow
         foreach ($quantities as $productId => $quantity) {
             $product = $products->get($productId);
 
-            if ($direction < 0 && $product->stock < $quantity) {
-                throw ValidationException::withMessages([
-                    'status' => "Stock insuficiente para {$product->name}; disponible: {$product->stock}.",
-                ]);
-            }
-
-            if ($direction > 0 && $product->stock + $quantity > 2147483647) {
+            if ($product->stock + $quantity > 2147483647) {
                 throw ValidationException::withMessages([
                     'status' => "No se puede reponer el stock de {$product->name} por límite de inventario.",
                 ]);
@@ -74,11 +76,7 @@ class OrderWorkflow
         }
 
         foreach ($quantities as $productId => $quantity) {
-            if ($direction < 0) {
-                $products->get($productId)->decrement('stock', $quantity);
-            } else {
-                $products->get($productId)->increment('stock', $quantity);
-            }
+            $products->get($productId)->increment('stock', $quantity);
         }
     }
 }

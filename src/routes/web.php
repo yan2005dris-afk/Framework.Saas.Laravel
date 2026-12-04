@@ -17,6 +17,11 @@ Route::get('/', function () {
     return view('welcome', ['tenant' => app(TenantManager::class)->tenant()]);
 });
 
+Route::get('/menu', [OrderController::class, 'publicCatalog'])->name('orders.public.catalog');
+Route::post('/checkout', [OrderController::class, 'checkout'])
+    ->middleware('throttle:20,1')
+    ->name('orders.public.checkout');
+
 Route::get('/dashboard', DashboardController::class)->middleware(['auth', 'verified'])->name('dashboard');
 
 Route::middleware('auth')->group(function () {
@@ -55,6 +60,12 @@ Route::middleware('auth')->group(function () {
     Route::get('/orders', [OrderController::class, 'index'])
         ->middleware('can:viewAny,'.Order::class)
         ->name('orders.index');
+    Route::get('/cashier/orders', [OrderController::class, 'cashierBoard'])
+        ->middleware('can:viewCashierBoard,'.Order::class)
+        ->name('orders.cashier');
+    Route::get('/kitchen/orders', [OrderController::class, 'kitchenBoard'])
+        ->middleware('can:viewKitchenBoard,'.Order::class)
+        ->name('orders.kitchen');
     Route::get('/orders/create', [OrderController::class, 'create'])
         ->middleware('can:create,'.Order::class)
         ->name('orders.create');

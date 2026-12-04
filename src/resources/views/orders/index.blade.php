@@ -1,6 +1,6 @@
 <x-app-layout>
     <x-slot name="header">
-        <div class="flex items-center justify-between"><h2 class="font-semibold text-xl text-gray-800 leading-tight">{{ __('Orders') }}</h2><a class="text-blue-700 underline" href="{{ route('orders.create') }}">{{ __('New order') }}</a></div>
+        <div class="flex items-center justify-between"><h2 class="font-semibold text-xl text-gray-800 leading-tight">{{ __('Orders') }}</h2><nav class="flex gap-4"><a class="text-blue-700 underline" href="{{ route('orders.create') }}">{{ __('New order') }}</a>@can('viewCashierBoard', \App\Models\Order::class)<a class="text-blue-700 underline" href="{{ route('orders.cashier') }}">{{ __('Cashier') }}</a>@endcan @can('viewKitchenBoard', \App\Models\Order::class)<a class="text-blue-700 underline" href="{{ route('orders.kitchen') }}">{{ __('Kitchen') }}</a>@endcan</nav></div>
     </x-slot>
     <div class="py-8"><div class="max-w-7xl mx-auto sm:px-6 lg:px-8 space-y-6">
         @if (session('status'))<div class="rounded bg-green-100 p-3 text-green-800">{{ session('status') }}</div>@endif
