@@ -51,7 +51,8 @@ final class ProviderContractsTest extends TestCase
         self::assertSame(
             200,
             $statusCode,
-            'Laravel provider did not become ready: '.(is_string($response) ? $response : $this->server->getErrorOutput()),
+            'Laravel provider did not become ready. Response: '.(is_string($response) ? $response : '(empty)')
+                .' Process output: '.$this->server->getOutput().$this->server->getErrorOutput(),
         );
     }
 
