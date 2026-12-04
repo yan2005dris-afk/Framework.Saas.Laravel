@@ -50,3 +50,10 @@ Salida: documentación de arquitectura y ownership; contratos iniciales versiona
 - `LOCAL_UID=1000 LOCAL_GID=1000 docker compose -f src/services/_template/compose.yml --profile test config --quiet && LOCAL_UID=1000 LOCAL_GID=1000 docker compose -f src/services/_template/compose.yml --profile test run --build --rm test`: exit 0; PHPUnit 12.5.47, 4 tests y 9 assertions.
 - `docker compose -f infra/kafka/compose.yml config --quiet`: exit 0.
 - JSON de Pact parseado y schema Draft 2020-12 validado con `jsonschema`: exit 0.
+
+## T4: Pact provider gates (2026-12-04)
+- `docker compose -f infra/pact/compose.yml up -d --wait --force-recreate postgres broker`: exit 0; ambos servicios saludables.
+- Generación de pacts y publicación al Broker: PHPUnit 2 tests, 5 assertions; se publicaron `restaurant-web` y `pact-example-consumer`.
+- Verificación HTTP y async desde el Broker: PHPUnit 2 tests, 6 assertions; verificaciones del provider publicadas.
+- `can-i-deploy` para `service-template-http:local` y `service-template-events:local`: ambos respondieron `Computer says yes`. El Broker advirtió que no se indicó environment; el README documenta que el gate real de release debe usar `--to <environment>` y registrar deployments.
+- El workflow de CI ejecuta publicación, verificación y `can-i-deploy`; los secrets para un Broker compartido son opcionales. Sin ellos, el Broker efímero no puede decidir compatibilidad con versiones independientes de otros servicios.
