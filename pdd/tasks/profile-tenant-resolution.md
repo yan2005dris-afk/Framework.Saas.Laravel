@@ -16,8 +16,8 @@ The BFF needs a trusted tenant UUID before staff login, which may begin without 
 
 ## Tasks
 
-- [ ] T1: Freeze and approve the tenant-only Profile API contract and plan.
-- [ ] T2: Implement the resolver, route, tests and PDD evidence after approval.
+- [x] T1: Freeze and approve the tenant-only Profile API contract and plan.
+- [x] T2: Implement the resolver, route, tests and PDD evidence after approval.
 - [ ] T3: Verify OpenAPI/PHPUnit/Compose and open a PR to `develop`.
 
 ## Log

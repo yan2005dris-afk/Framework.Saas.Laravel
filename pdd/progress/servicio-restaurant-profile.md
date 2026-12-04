@@ -39,3 +39,9 @@ Salida: owner de tenant, sucursal, país, timezone IANA, moneda, locale, mesas, 
 - Tenant y sucursal conservan sus PK incrementales solo dentro del servicio y ahora tienen `public_id` UUID estable, generado por el servidor y expuesto como `tenant.id` / `branch.id` según OpenAPI. El identificador público no autentica ni autoriza.
 - La migración 000002 agrega y backfillea UUIDs en bases ya migradas; su rollback elimina las columnas. El lookup continúa ligado por ambos slugs y mantiene la precedencia de configuración regional.
 - Evidencia: Docker PHPUnit **7 tests, 23 assertions**; backfill de filas legacy y rollback comprobados; Compose `--profile test config --quiet` exit 0; `git diff --check` limpio.
+
+## Resolución de tenant sin sucursal
+- **Listo para revisión**: `GET /api/v1/tenants/{tenantSlug}` devuelve el UUID público del tenant y su configuración regional efectiva, para que el BFF establezca contexto antes del login de staff sin confiar en un ID del navegador.
+- La ruta se documenta en OpenAPI y comparte el mismo esquema de respuesta regional que la resolución tenant+sucursal, sin rama ni configuración override.
+- Evidencia: Docker PHPUnit **9 tests, 26 assertions**; Compose `--profile test config --quiet` exit 0; `git diff --check` limpio. El diff-size se registra al crear el PR.
+- Lint semántico OpenAPI: `not_run`, Spectral/Redocly no están instalados. El YAML fue revisado estructuralmente.

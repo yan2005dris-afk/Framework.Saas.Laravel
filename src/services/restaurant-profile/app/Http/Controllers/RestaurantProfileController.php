@@ -3,10 +3,26 @@
 namespace App\Http\Controllers;
 
 use App\Models\Branch;
+use App\Models\Tenant;
 use Illuminate\Http\JsonResponse;
 
 class RestaurantProfileController
 {
+    public function showTenant(string $tenantSlug): JsonResponse
+    {
+        $tenant = Tenant::query()
+            ->where('slug', $tenantSlug)
+            ->firstOrFail();
+
+        return response()->json([
+            'tenant' => ['id' => $tenant->public_id, 'name' => $tenant->name, 'slug' => $tenant->slug],
+            'country' => $tenant->country_code,
+            'timezone' => $tenant->timezone,
+            'currency' => $tenant->currency,
+            'locale' => $tenant->locale,
+        ]);
+    }
+
     public function show(string $tenantSlug, string $branchSlug): JsonResponse
     {
         $branch = Branch::query()

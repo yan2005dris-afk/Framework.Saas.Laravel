@@ -6,6 +6,44 @@ info:
 servers:
   - url: /
 paths:
+  /api/v1/tenants/{tenantSlug}:
+    get:
+      operationId: resolveRestaurantTenant
+      summary: Resolve a restaurant tenant and its regional settings
+      description: >-
+        Public locator for trusted BFF context establishment. The stable tenant
+        UUID is opaque and is not an authorization credential. The BFF must
+        derive this slug from its validated host or server-side session and
+        must never use a tenant ID supplied by the browser as authority.
+      security: []
+      parameters:
+        - name: tenantSlug
+          in: path
+          required: true
+          schema: { type: string, minLength: 1, maxLength: 100 }
+      responses:
+        '200':
+          description: Tenant resolved.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [tenant, country, timezone, currency, locale]
+                properties:
+                  tenant:
+                    type: object
+                    additionalProperties: false
+                    required: [id, name, slug]
+                    properties:
+                      id: { type: string, format: uuid, description: Opaque stable tenant reference; not an authorization credential. }
+                      name: { type: string, minLength: 1 }
+                      slug: { type: string, minLength: 1 }
+                  country: { type: [string, 'null'], pattern: '^[A-Z]{2}$' }
+                  timezone: { type: [string, 'null'], description: IANA timezone identifier. }
+                  currency: { type: [string, 'null'], pattern: '^[A-Z]{3}$', description: ISO 4217 currency code. }
+                  locale: { type: [string, 'null'], minLength: 2, maxLength: 16 }
+        '404': { description: Tenant slug was not found. }
   /api/v1/tenants/{tenantSlug}/branches/{branchSlug}:
     get:
       operationId: resolveRestaurantBranch
