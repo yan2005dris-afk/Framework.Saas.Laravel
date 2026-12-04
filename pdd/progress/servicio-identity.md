@@ -1,0 +1,27 @@
+# Plan: Microservicio Identity
+
+Status: progress
+
+## 1. Descripción y alcance
+Separar autenticación/autorización de staff y customers por tenant en un servicio independiente con PostgreSQL privado, email único dentro del tenant para customer y APIs/eventos con contratos Pact.
+
+Tamaño estimado: M (~100-400 líneas).
+Estrategia de entrega: Work item derivado de pedidos-restaurante-qr; contratos independientes, base privada y ejecución paralela según dependencias del plan padre.
+
+## 2. Dependencias previas
+- Depende de base-microservicios-kafka y del contrato tenant de Restaurant Profile. Tanda 1 en paralelo con Catalog e Inventory.
+
+## 3. Specs numeradas
+- **S1**: Microservicio Identity — Separar autenticación/autorización de staff y customers por tenant en un servicio independiente con PostgreSQL privado, email único dentro del tenant para customer y APIs/eventos con contratos Pact.
+
+## 4. Contrato de entrada
+Registro/login customer dentro del tenant resuelto; endpoints de identidad/claims para BFF y staff; claves de tenant no se aceptan de forma autoritativa desde el cliente.
+
+## 5. Contrato de salida
+Salida: credenciales, sesiones/tokens y autorización de staff/customer; email customer único por tenant; APIs con Pact, eventos mínimos de identidad y PostgreSQL privada. Mantener staff/customer como scopes distintos.
+
+## 6. Seguridad y resiliencia
+- Hash seguro de credenciales, throttling, revocación, protección anti-enumeración, tokens de corta duración y validación de tenant. Nunca publicar secretos/PII en eventos Kafka.
+
+## 7. Archivos afectados
+- src/services/identity/**; src/contracts/http/**; contracts/pacts/**; migración de identidad legacy documentada.
