@@ -30,8 +30,14 @@ Salida: credenciales, sesiones/tokens y autorización de staff/customer; email c
 ## Corte de contratos de fase 1
 - **Contrato de principal congelado** en `src/contracts/schemas/v1/principal-context.schema.json`: principal staff/customer con `tenant_id` opaco y scopes `owner`, `cashier`, `kitchen` o `customer`. La decisión de transporte se documenta abajo y se especifica en OpenAPI.
 - Antes de invocar Identity, el BFF resuelve el tenant con Profile y obtiene `tenant_id`: usa la resolución tenant+branch para pedidos QR y `GET /api/v1/tenants/{tenantSlug}` para login staff sin sucursal. El resolver tenant-only está en el PR #40. Identity autentica el workload y exige un UUID de tenant bien formado como scope; falla cerrada si falta o es inválido. No consulta Profile en este flujo; `tenant_id` solo no concede acceso y nunca se acepta como autoridad desde el browser. El BFF responde 404 si Profile no resuelve el contexto.
-- **Pendiente**: deployable Identity, credenciales/sesiones, endpoints autenticados, persistencia y Pact provider.
+- **Pendiente**: deployable Identity, credenciales/sesiones, implementación de endpoints, persistencia y Pact provider.
 - **Validación del corte original**: esquema JSON Schema Draft 2020-12 válido; ejemplo de principal staff validado.
+
+## Contrato HTTP de autenticación
+- Contrato BFF↔Identity en `src/contracts/http/identity-v1.yaml`, incluido en el PR #41: registro customer, login customer/staff, rotación de refresh y logout/revocación.
+- Fija mTLS del workload BFF, `tenant_id` derivado de Profile, JWT access corto, refresh opaco hasheado y rotatorio, cookie BFF `SameSite=Lax` y protección CSRF de Laravel.
+- Validación: YAML parseado, 5 operaciones y referencias locales revisadas; `git diff --check` limpio; revisión independiente sin bloqueos; Pandorx PR-size **342/600 líneas**.
+- Lint semántico OpenAPI: `not_run`, Spectral/Redocly no están instalados. La implementación de tokens y los Pact provider tests quedan para el siguiente corte.
 
 ## Decisión aprobada: autenticación BFF e Identity
 - El navegador usa únicamente una cookie de sesión Laravel del BFF, con `HttpOnly`, `Secure` en producción y `SameSite=Lax`; tokens de Identity no se entregan ni almacenan en el browser. El BFF regenera la sesión al autenticar y la invalida al cerrar sesión. Las mutaciones del BFF requieren protección CSRF de Laravel; se valida `Origin` cuando el navegador lo envía.
