@@ -21,6 +21,7 @@ return new class extends Migration
             $table->text('notes')->nullable();
             $table->timestamps();
 
+            $table->unique(['tenant_id', 'id']);
             $table->index(['tenant_id', 'name']);
         });
     }

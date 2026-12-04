@@ -1,6 +1,6 @@
 # Plan: Módulo SaaS multitenant para procesamiento de pedidos
 
-Status: plan
+Status: review
 
 ## 1. Descripción y alcance
 Extender el SaaS Laravel existente con un flujo backend de pedidos para organizaciones (tenants). Alcance inicial: catálogo básico de productos con stock, creación de pedidos y líneas asociadas a un contacto, cálculo de total en servidor, estados del pedido y aislamiento estricto por tenant usando Eloquent. Usar Artisan para generar modelos, migraciones, controladores y solicitudes base; ajustar manualmente solo reglas de negocio y relaciones necesarias. Excluir pagos reales, integraciones externas y microservicio Python. Priorizar transacciones al confirmar pedidos, validación de stock, consultas eficientes, paginación e índices; medir latencia antes de incorporar caché o colas.
@@ -47,7 +47,10 @@ Estrategia de entrega: Implementación local por etapas; Artisan genera el esque
 
 ## 6. Seguridad y resiliencia
 - Aplicar aislamiento por tenant tanto en consulta global como al validar relaciones entrantes; no confiar en IDs enviados por el cliente.
+- Limpiar el contexto de tenant al inicio de cada request y fallar de forma cerrada cuando falte tenant; el trait actual omite el filtro global en ese caso.
+- Respaldar la pertenencia de contactos, productos, pedidos y líneas con claves foráneas compuestas tenant/id, además de las reglas de aplicación.
 - Validar cantidades positivas, precios del lado servidor, unicidad/consistencia referencial y estados permitidos.
+- Consolidar líneas repetidas del mismo producto antes de validar/confirmar el stock; limitar cantidad de líneas y magnitudes monetarias para mantener cálculos decimales seguros.
 - En confirmación, envolver lecturas de stock y escrituras en transacción y bloquear las filas de productos para evitar sobreventa ante solicitudes concurrentes.
 - Evitar doble descuento/reposición: confirmar solo desde `pending`; guardar estado de manera que reintentos y cancelaciones repetidas no muten inventario dos veces.
 - Añadir índices para `tenant_id`, claves foráneas y consultas frecuentes por tenant/estado/fecha.
@@ -58,7 +61,10 @@ Estrategia de entrega: Implementación local por etapas; Artisan genera el esque
 - `src/app/Models/Product.php`, `Order.php`, `OrderItem.php` (generados con Artisan y ajustados).
 - `src/database/migrations/*create_products_table.php`, `*create_orders_table.php`, `*create_order_items_table.php` (generados con Artisan y ajustados).
 - `src/app/Http/Requests/StoreOrderRequest.php` y `src/app/Http/Controllers/OrderController.php` (generados con Artisan y ajustados).
-- `src/routes/web.php` y vistas Blade del módulo de pedidos/productos.
+- `src/app/Http/Controllers/ProductController.php`, `src/routes/web.php` y vistas Blade de catálogo y pedidos.
 - `src/app/Models/Contact.php` y/o `src/app/Models/Tenant.php` para relaciones inversas, si hace falta.
-- Pruebas Feature para aislamiento, cálculos, stock, estados y concurrencia básica.
+- `src/database/migrations/2026_11_26_132212_create_contacts_table.php` para la clave candidata compuesta requerida por la FK tenant/contact.
+- `src/database/seeders/DatabaseSeeder.php` para mantener el contexto explícito al ejecutar `firstOrCreate` fuera de una petición web.
+- `src/app/Models/Concerns/BelongsToTenant.php`, `src/app/Tenancy/TenantManager.php` y `src/app/Http/Middleware/ResolveTenant.php` para que el contexto de tenant falle de forma segura y no se filtre entre requests.
+- Pruebas Feature para aislamiento, cálculos, stock, estados, relaciones entre tenants y concurrencia básica.
 - `requerimientos.md` y `README.md` para documentar el flujo y su ejecución.

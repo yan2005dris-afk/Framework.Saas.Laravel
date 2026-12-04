@@ -19,6 +19,11 @@ class TenantManager
         $this->tenant = $tenant;
     }
 
+    public function clear(): void
+    {
+        $this->tenant = null;
+    }
+
     public function tenant(): ?Tenant
     {
         return $this->tenant;

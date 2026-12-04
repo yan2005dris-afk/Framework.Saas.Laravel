@@ -95,6 +95,17 @@ docker compose exec -T app php artisan migrate
 - Registro: <http://localhost:8000/register>
 - Dev server Vite: <http://localhost:5173>
 
+## Módulo de productos y pedidos
+
+Tras ejecutar las migraciones, inicia sesión en el subdominio de una organización y usa **Products** para administrar su catálogo y **Orders** para crear y consultar pedidos. El servidor captura los precios al crear el pedido; al confirmarlo descuenta el stock dentro de una transacción. Los estados permitidos son `pending → confirmed → preparing → shipped`, con cancelación hasta `preparing` y reposición de stock cuando corresponda.
+
+```bash
+docker compose exec -T app php artisan migrate
+docker compose exec -T app php artisan test --filter=OrderTest
+```
+
+Cada producto, pedido y línea pertenece a un tenant. Los formularios de pedido solo aceptan contactos y productos de la organización activa.
+
 ## Comandos útiles
 
 ```bash
