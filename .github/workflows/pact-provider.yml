@@ -42,16 +42,16 @@ jobs:
       PACT_PROVIDER_BRANCH: ${{ github.head_ref || github.ref_name }}
     steps:
       - uses: actions/checkout@v4
-      - uses: shivammathur/setup-php@v2
-        with:
-          php-version: '8.4'
-          extensions: ffi, rdkafka
-          tools: composer:v2
-      - name: Install template dependencies
-        run: composer install --working-dir=src/services/_template --no-interaction --prefer-dist
+      - name: Build template test image
+        run: docker build --target test -t service-template-test src/services/_template
       - name: Generate current consumer pacts
-        run: vendor/bin/phpunit tests/Contracts/ConsumerContractsTest.php
-        working-directory: src/services/_template
+        run: >-
+          docker run --rm --network host
+          -e APP_ENV=testing
+          -e PACT_DIR=/contracts/pacts
+          -e PACT_BROKER_BASE_URL -e PACT_BROKER_USERNAME -e PACT_BROKER_PASSWORD
+          -v "$PWD/src/contracts:/contracts"
+          service-template-test ./vendor/bin/phpunit tests/Contracts/ConsumerContractsTest.php
       - name: Publish consumer pacts to the ephemeral Broker
         run: >-
           docker run --rm --network host
@@ -60,8 +60,14 @@ jobs:
           ghcr.io/pact-foundation/pact-broker-cli:0.9.0
           publish /pacts --consumer-app-version "${GITHUB_SHA}" --branch "${GITHUB_HEAD_REF:-${GITHUB_REF_NAME}}"
       - name: Verify HTTP and async provider contracts and publish results
-        run: vendor/bin/phpunit tests/Contracts/ProviderContractsTest.php
-        working-directory: src/services/_template
+        run: >-
+          docker run --rm --network host
+          -e APP_ENV=testing
+          -e SERVICE_NAME=service-template -e SERVICE_VERSION=0.1.0
+          -e PACT_BROKER_BASE_URL -e PACT_BROKER_USERNAME -e PACT_BROKER_PASSWORD
+          -e PACT_PROVIDER_VERSION -e PACT_PROVIDER_BRANCH
+          -v "$PWD/src/contracts:/contracts:ro"
+          service-template-test ./vendor/bin/phpunit tests/Contracts/ProviderContractsTest.php
       - name: Check deployment compatibility
         run: |
           docker run --rm --network host -e PACT_BROKER_BASE_URL -e PACT_BROKER_USERNAME -e PACT_BROKER_PASSWORD ghcr.io/pact-foundation/pact-broker-cli:0.9.0 can-i-deploy --pacticipant service-template-http --version "$GITHUB_SHA"
