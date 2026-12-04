@@ -44,7 +44,7 @@ Access JWT claims conform to `src/contracts/http/identity-v1.yaml` and `principa
 ### Evidencia PR JWT/access
 - Docker PHPUnit: **15 tests, 57 assertions**; Compose `--profile test config --quiet`: exit 0; `git diff --check`: limpio.
 - Review independiente: sin blockers. Audiencia restringida a `restaurant-services`; emisor reconsulta el principal persistido antes de incluir tenant/scopes.
-- Pandorx PR-size se registra después del commit.
+- Pandorx PR-size: **451/600 líneas**; supera la recomendación orientativa de 400, pero queda debajo del límite estricto.
 
 ## Verificación
 - Identity Docker PHPUnit test profile, Compose config, `git diff --check`, Pandorx PR-size (limit 600) and independent review for each PR.

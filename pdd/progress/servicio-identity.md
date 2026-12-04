@@ -43,7 +43,7 @@ Salida: credenciales, sesiones/tokens y autorización de staff/customer; email c
 - Plan aprobado y movido a `pdd/progress/identity-token-core.md`.
 - Este PR implementa RS256, claims canónicos, keyring por `kid` y configuración del access token. No expone rutas HTTP.
 - La persistencia y rotación de refresh queda en el segundo PR del mismo plan; endpoints de login/registro/refresh/logout, enforcement runtime de mTLS y JWKS siguen después.
-- Evidencia parcial del PR JWT/access: Docker PHPUnit **15 tests, 57 assertions**; Compose config y `git diff --check` correctos; revisión independiente sin blockers. El PR-size se registra tras el commit.
+- Evidencia parcial del PR JWT/access: Docker PHPUnit **15 tests, 57 assertions**; Compose config y `git diff --check` correctos; revisión independiente sin blockers; PR-size **451/600 líneas** (por encima de la recomendación orientativa de 400, bajo el límite estricto).
 
 ## Decisión aprobada: autenticación BFF e Identity
 - El navegador usa únicamente una cookie de sesión Laravel del BFF, con `HttpOnly`, `Secure` en producción y `SameSite=Lax`; tokens de Identity no se entregan ni almacenan en el browser. El BFF regenera la sesión al autenticar y la invalida al cerrar sesión. Las mutaciones del BFF requieren protección CSRF de Laravel; se valida `Origin` cuando el navegador lo envía.
