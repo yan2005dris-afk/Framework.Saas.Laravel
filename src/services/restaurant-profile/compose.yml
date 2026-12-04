@@ -1,0 +1,83 @@
+services:
+  app:
+    build:
+      context: .
+      target: runtime
+    environment:
+      APP_ENV: production
+      APP_DEBUG: "false"
+      APP_KEY: ${APP_KEY:-}
+      SERVICE_NAME: restaurant-profile
+      SERVICE_VERSION: ${SERVICE_VERSION:-0.1.0}
+      DB_CONNECTION: pgsql
+      DB_HOST: restaurant-profile-db
+      DB_PORT: 5432
+      DB_DATABASE: ${DB_DATABASE:-restaurant_profile}
+      DB_USERNAME: ${DB_USERNAME:-restaurant_profile}
+      DB_PASSWORD: ${DB_PASSWORD:?Database credential is required}
+    command: ["sh", "-ec", "test -n \"$$APP_KEY\" || { echo 'APP_KEY is required' >&2; exit 1; }; exec php-fpm"]
+    depends_on:
+      restaurant-profile-db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "php-fpm -t >/dev/null 2>&1"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+    networks: [microservices, private-db]
+
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile.nginx
+    ports:
+      - "${HTTP_PORT:-8081}:80"
+    depends_on:
+      app:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --spider http://127.0.0.1/up"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks: [microservices]
+
+  restaurant-profile-db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: ${DB_DATABASE:-restaurant_profile}
+      POSTGRES_USER: ${DB_USERNAME:-restaurant_profile}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Database credential is required}
+    volumes:
+      - restaurant_profile_pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks: [private-db]
+
+  test:
+    profiles: [test]
+    user: "${LOCAL_UID:-1000}:${LOCAL_GID:-1000}"
+    build:
+      context: .
+      target: test
+    environment:
+      APP_ENV: testing
+      APP_KEY: base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+      SERVICE_NAME: restaurant-profile
+      SERVICE_VERSION: 0.1.0
+      DB_CONNECTION: sqlite
+      DB_DATABASE: ":memory:"
+    command: ["composer", "test"]
+
+volumes:
+  restaurant_profile_pg_data:
+
+networks:
+  microservices:
+    external: true
+    name: microservices
+  private-db:
+    internal: true
