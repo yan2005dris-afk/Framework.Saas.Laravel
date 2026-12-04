@@ -32,3 +32,9 @@ Salida: credenciales, sesiones/tokens y autorización de staff/customer; email c
 - Identity valida el tenant contra Profile antes de emitir un principal; `tenant_id` solo no concede acceso. No se aceptan tenant IDs del browser como autoridad.
 - **Pendiente**: deployable Identity, credenciales/sesiones, endpoints autenticados, persistencia y Pact provider.
 - **Validación del corte**: esquema JSON Schema Draft 2020-12 válido; ejemplo de principal staff validado. El transporte de autenticación no se ha fijado en este corte.
+
+## Implementación por cortes
+- **T1 foundation listo para revisión**: deployable Laravel/PHP, PostgreSQL privada, health checks, principal con UUID estable, tenant UUID opaco sin FK cross-service, scopes staff/customer compatibles con el contrato y email customer normalizado/único por tenant.
+- No se implementaron login/registro, emisión de principal, sesiones/tokens ni decisiones de transporte de autenticación. No se copiaron ni alteraron registros legacy.
+- **Migración legacy**: futuro corte con dry-run y conteo fuente/destino, mapping estable legacy ID→principal UUID, copia/verificación de tenant/email/scopes, cambio reversible de lectura y retención de origen hasta aceptación; eliminación sería una operación separada.
+- **Evidencia T1**: Docker Compose `config --quiet`: exit 0; PHPUnit en SQLite en memoria: 8 tests, 15 assertions; incluye regresión de scope del tipo staff permitido pero no asignado; `git diff --check`: limpio. PostgreSQL real y migración de datos legacy: `not_run`.
