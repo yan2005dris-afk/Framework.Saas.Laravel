@@ -17,13 +17,19 @@ class TenantResolutionTest extends TestCase
             'name' => 'Acme', 'slug' => 'acme', 'country_code' => 'EC',
             'timezone' => 'America/Guayaquil', 'currency' => 'USD', 'locale' => 'es_EC',
         ]);
-        Branch::query()->create(['tenant_id' => $tenant->id, 'name' => 'Centro', 'slug' => 'centro']);
+        $branch = Branch::query()->create(['tenant_id' => $tenant->id, 'name' => 'Centro', 'slug' => 'centro']);
 
-        $this->getJson('/api/v1/tenants/acme/branches/centro')->assertOk()->assertExactJson([
-            'tenant' => ['name' => 'Acme', 'slug' => 'acme'],
-            'branch' => ['name' => 'Centro', 'slug' => 'centro'],
+        $response = $this->getJson('/api/v1/tenants/acme/branches/centro')->assertOk()->assertExactJson([
+            'tenant' => ['id' => $tenant->public_id, 'name' => 'Acme', 'slug' => 'acme'],
+            'branch' => ['id' => $branch->public_id, 'name' => 'Centro', 'slug' => 'centro'],
             'country' => 'EC', 'timezone' => 'America/Guayaquil', 'currency' => 'USD', 'locale' => 'es_EC',
         ]);
+
+        $this->assertMatchesRegularExpression('/^[0-9a-f-]{36}$/', $tenant->public_id);
+        $this->assertMatchesRegularExpression('/^[0-9a-f-]{36}$/', $branch->public_id);
+        $this->assertNotSame((string) $tenant->id, $tenant->public_id);
+        $this->assertNotSame((string) $branch->id, $branch->public_id);
+        $response->assertJsonMissingPath('tenant_id');
     }
 
     public function test_unknown_tenant_branch_pair_is_not_resolved(): void
