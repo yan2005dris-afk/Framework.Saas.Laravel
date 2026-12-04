@@ -14,12 +14,13 @@ S1. Microservicio Restaurant Profile: Extraer ownership de tenants, sucursales, 
 
 ## Tasks
 
-- [ ] T1: Implementación del work item
-- [ ] T1: Crear deployable Laravel/PHP, PostgreSQL privada, migraciones, health checks y pruebas de aislamiento tenant.
-- [ ] T2: Implementar tenant/sucursal y configuración ISO country, IANA timezone, currency y locale.
+- [x] T1: Crear deployable Laravel/PHP, PostgreSQL privada, migraciones, health checks y pruebas de aislamiento tenant.
+- [x] T2: Implementar tenant/sucursal y configuración ISO country, IANA timezone, currency y locale.
 - [ ] T3: Implementar mesas y QR opacos revocables, resolviendo servidor→tenant/mesa sin confiar en IDs del cliente.
 - [ ] T4: Implementar configuración delivery y publicar APIs/eventos versionados con Pact; conectar el BFF por contrato.
 
 ## Log
 
 - L1: Task scaffolded for slug "servicio-restaurant-profile": Microservicio Restaurant Profile.
+- L2: Primer corte implementado en `src/services/restaurant-profile/**`: tenant/sucursal, defaults regionales con overrides, lookup conjunto por slugs y base PostgreSQL privada. Mesa/QR, delivery, Pact y escrituras administrativas autenticadas quedan pendientes de sus contratos.
+- L3: Verificación local: servicio PHPUnit con SQLite en memoria, 6 tests y 13 assertions; Docker Compose `config --quiet` exitoso; `git diff --check` limpio. Pact HTTP/Identity: `not_run`, pendiente de congelar principal/scopes y añadir el proveedor de identidad.
