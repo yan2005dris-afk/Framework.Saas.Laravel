@@ -18,7 +18,7 @@ S1. Base de microservicios, Kafka y contratos: establecer runtime mínimo, contr
 - [x] T2: Crear plantilla Laravel/PHP con Dockerfile, health checks, configuración y migraciones aisladas; validar cliente productor/consumer Kafka.
 - [x] T3: Acordar y publicar contratos versionados HTTP/OpenAPI y envelope/event schemas; crear Kafka local y políticas de compatibilidad.
 - [x] T4: Verificar proveedores HTTP/messaging, publicar Pact en Broker y ejecutar `can-i-deploy` en CI.
-- [ ] T5: Implementar outbox/inbox transaccional con idempotencia, reintentos/redelivery y pruebas de consistencia.
+- [x] T5: Implementar outbox/inbox transaccional con idempotencia, reintentos/redelivery y pruebas de consistencia.
 
 ## Log
 

@@ -1,6 +1,6 @@
 # Plan: Base de microservicios, Kafka y contratos
 
-Status: progress
+Status: review
 
 ## 1. Descripción y alcance
 Establecer runtime compartido mínimo de plataforma, contratos HTTP/eventos versionados, outbox/inbox, Kafka local, Pact Broker, gates de compatibilidad y plantilla de deploy independiente. No implementar lógica de dominio de servicios.
@@ -57,3 +57,9 @@ Salida: documentación de arquitectura y ownership; contratos iniciales versiona
 - Verificación HTTP y async desde el Broker: PHPUnit 2 tests, 6 assertions; verificaciones del provider publicadas.
 - `can-i-deploy` para `service-template-http:local` y `service-template-events:local`: ambos respondieron `Computer says yes`. El Broker advirtió que no se indicó environment; el README documenta que el gate real de release debe usar `--to <environment>` y registrar deployments.
 - El workflow de CI ejecuta publicación, verificación y `can-i-deploy`; los secrets para un Broker compartido son opcionales. Sin ellos, el Broker efímero no puede decidir compatibilidad con versiones independientes de otros servicios.
+
+## T5: Outbox e inbox transaccionales (2026-12-04)
+- `docker compose -f src/services/_template/compose.yml --profile test run --build --rm test ./vendor/bin/phpunit tests/Feature/OutboxInbox`: exit 0; PHPUnit 12.5.47, 9 tests y 38 assertions.
+- Outbox: exige transacción de dominio al registrar el evento; el relay reclama con lease, aplica backoff acotado, confirma entregas, envía a DLQ tras el máximo de intentos y registra replay con actor/motivo requeridos en la misma transacción del reset.
+- Inbox: deduplica por consumer/event, valida el hash del envelope en redelivery y guarda inbox junto con el efecto del handler en una transacción.
+- Entrega at-least-once: una caída después de publicar y antes de confirmar puede redeliver; cada consumer debe ser idempotente. El relay recibe un callback para publicar; cada servicio conecta su worker/adapter Kafka al iniciar su implementación.

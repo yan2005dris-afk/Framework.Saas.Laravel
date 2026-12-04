@@ -3,6 +3,7 @@
 namespace App\Messaging\Outbox;
 
 use App\Messaging\Models\OutboxMessage;
+use DomainException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
@@ -50,6 +51,40 @@ final class OutboxDispatcher
         }
 
         return $published;
+    }
+
+    public function replayDeadLettered(int $messageId, string $actorId, string $reason): void
+    {
+        $actorId = trim($actorId);
+        $reason = trim($reason);
+        if ($actorId === '' || $reason === '') {
+            throw new InvalidArgumentException('An actor and reason are required to replay a dead-lettered event.');
+        }
+
+        DB::transaction(function () use ($messageId, $actorId, $reason): void {
+            $message = OutboxMessage::query()->lockForUpdate()->findOrFail($messageId);
+            if ($message->published_at !== null || $message->dead_lettered_at === null) {
+                throw new DomainException('Only an unpublished dead-lettered event can be replayed.');
+            }
+
+            $now = Carbon::now();
+            DB::table('outbox_replay_audits')->insert([
+                'event_id' => $message->event_id,
+                'actor_id' => $actorId,
+                'reason' => $reason,
+                'requested_at' => $now,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ]);
+
+            $message->forceFill([
+                'attempts' => 0,
+                'available_at' => $now,
+                'locked_until' => null,
+                'dead_lettered_at' => null,
+                'last_error' => null,
+            ])->save();
+        });
     }
 
     /** @return list<OutboxMessage> */
