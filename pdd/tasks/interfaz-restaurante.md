@@ -46,6 +46,6 @@ El cambio se ejecutará en work units apiladas desde `develop`, con aprobación 
 - L13: PR #12 contiene T2; PR #8 actualiza PRD/SRS/contratos para `Customer`. T3 y T4 se dividen en unidades apiladas para mantener cada diff debajo de 600 líneas.
 - L14: PR #13 implementa T3a (shell autenticado, navegación por rol y dashboard) con 418 líneas modificadas y `git diff --check` limpio. T3b rediseña landing, catálogo público y auth desde esa base.
 - L15: PR #14 contiene T3b: portada central/tenant, catálogo/checkout y acceso/registro, con 341 líneas modificadas y `git diff --check` limpio. T4a actualiza vistas de creación, lista, detalle y tableros de pedidos sin cambiar rutas ni reglas del servidor.
-- L16: T4a conserva los contratos, roles, filtros, cambios de estado y precios de servidor; el diff de pedidos queda en 221 líneas modificadas y `git diff --check` limpio.
+- L16: T4a conserva los contratos, roles, filtros, cambios de estado y precios de servidor; el diff de pedidos quedó en 224 líneas modificadas y `git diff --check` limpio.
 - L17: T4b actualiza catálogo/productos y equipo conservando formularios, campos y permisos existentes; estados vacíos y formularios se adaptan a móvil. El diff queda en 136 líneas modificadas y `git diff --check` limpio.
 - L18: No hay modelos, rutas, migraciones ni vistas de reservas en la base actual de T4b; T5 queda pendiente de integrar el backend para no publicar navegación rota ni simular disponibilidad.
