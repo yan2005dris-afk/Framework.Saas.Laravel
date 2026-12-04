@@ -24,8 +24,10 @@ paths:
       summary: Register a customer in the tenant resolved by the BFF
       description: >-
         The BFF derives tenant context from the validated public host/QR and
-        Profile resolution before calling Identity; if Profile cannot resolve
-        the tenant/branch, the BFF returns 404 without calling Identity. It
+        Profile resolution before calling Identity; the BFF uses tenant+branch
+        for QR/menu context or tenant-only resolution when no branch is needed.
+        If Profile cannot resolve the tenant context, the BFF returns 404
+        without calling Identity. It
         must not accept a tenant ID from the browser. The authenticated BFF
         supplies tenant_id in the request. Registration
         never accepts actor type or scopes.
