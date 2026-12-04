@@ -15,16 +15,6 @@ class Tenant extends Model
         return $this->hasMany(User::class);
     }
 
-    public function projects(): HasMany
-    {
-        return $this->hasMany(Project::class);
-    }
-
-    public function tasks(): HasMany
-    {
-        return $this->hasMany(Task::class);
-    }
-
     public function contacts(): HasMany
     {
         return $this->hasMany(Contact::class);

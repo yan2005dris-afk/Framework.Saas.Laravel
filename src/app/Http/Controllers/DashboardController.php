@@ -2,9 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Contact;
-use App\Models\Project;
-use App\Models\Task;
+use App\Models\Order;
 use App\Tenancy\TenantManager;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -28,10 +26,8 @@ class DashboardController extends Controller
 
         return view('dashboard', [
             'tenant' => $tenant,
-            'projectsCount' => Project::count(),
-            'tasksCount' => Task::count(),
-            'tasksDone' => Task::where('is_done', true)->count(),
-            'contactsCount' => Contact::count(),
+            'ordersToday' => Order::query()->whereDate('created_at', today())->count(),
+            'openOrders' => Order::query()->whereIn('status', ['pending', 'preparing', 'ready'])->count(),
         ]);
     }
 }
