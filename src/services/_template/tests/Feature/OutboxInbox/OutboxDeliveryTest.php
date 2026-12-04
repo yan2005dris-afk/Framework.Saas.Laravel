@@ -118,6 +118,53 @@ class OutboxDeliveryTest extends TestCase
         }
     }
 
+    public function test_dead_letter_replay_rejects_missing_actor(): void
+    {
+        DB::transaction(fn () => app(OutboxWriter::class)->record($this->event('order-replay')));
+        $dispatcher = app(OutboxDispatcher::class);
+        $dispatcher->dispatchBatch(static function (): void {
+            throw new RuntimeException('Broker unavailable.');
+        }, maxAttempts: 1);
+        $message = OutboxMessage::query()->firstOrFail();
+
+        $this->expectException(\InvalidArgumentException::class);
+        $dispatcher->replayDeadLettered($message->id, '', 'operator requested retry');
+    }
+
+    public function test_dead_letter_replay_rejects_missing_reason(): void
+    {
+        DB::transaction(fn () => app(OutboxWriter::class)->record($this->event('order-replay')));
+        app(OutboxDispatcher::class)->dispatchBatch(static function (): void {
+            throw new RuntimeException('Broker unavailable.');
+        }, maxAttempts: 1);
+        $message = OutboxMessage::query()->firstOrFail();
+
+        $this->expectException(\InvalidArgumentException::class);
+        app(OutboxDispatcher::class)->replayDeadLettered($message->id, 'operator-7', ' ');
+    }
+
+    public function test_dead_letter_replay_audit_and_reset_are_atomic(): void
+    {
+        DB::transaction(fn () => app(OutboxWriter::class)->record($this->event('order-replay')));
+        app(OutboxDispatcher::class)->dispatchBatch(static function (): void {
+            throw new RuntimeException('Broker unavailable.');
+        }, maxAttempts: 1);
+        $message = OutboxMessage::query()->firstOrFail();
+
+        app(OutboxDispatcher::class)->replayDeadLettered($message->id, 'operator-7', 'Broker recovered');
+
+        $this->assertDatabaseHas('outbox_replay_audits', [
+            'event_id' => $message->event_id,
+            'actor_id' => 'operator-7',
+            'reason' => 'Broker recovered',
+        ]);
+        $replayed = $message->fresh();
+        $this->assertSame(0, $replayed->attempts);
+        $this->assertNull($replayed->dead_lettered_at);
+        $this->assertNull($replayed->last_error);
+        $this->assertNotNull($replayed->available_at);
+    }
+
     private function event(string $aggregateId): array
     {
         return [
