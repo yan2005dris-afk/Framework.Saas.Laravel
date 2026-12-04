@@ -28,15 +28,6 @@ class DatabaseSeeder extends Seeder
             ['name' => 'Gil (Globex)', 'password' => Hash::make('password'), 'tenant_id' => $globex->id],
         );
 
-        $acme->contacts()->firstOrCreate(
-            ['email' => 'carlos@cliente-acme.com'],
-            [
-                'name' => 'Carlos Mendoza',
-                'phone' => '+51 987 654 321',
-                'company' => 'Inversiones Norte',
-                'notes' => 'Contacto principal para el rediseño web.',
-            ],
-        );
 
     }
 }

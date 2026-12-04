@@ -3,7 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Models\Order;
-use App\Models\Contact;
 use App\Tenancy\TenantManager;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -29,7 +28,6 @@ class DashboardController extends Controller
             'tenant' => $tenant,
             'ordersToday' => Order::query()->whereDate('created_at', today())->count(),
             'openOrders' => Order::query()->whereIn('status', ['pending', 'preparing', 'ready'])->count(),
-            'contactsCount' => Contact::count(),
         ]);
     }
 }

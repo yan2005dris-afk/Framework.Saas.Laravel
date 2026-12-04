@@ -20,7 +20,7 @@ El cambio se ejecutará en work units apiladas desde `develop`, con aprobación 
 
 ## Tasks
 
-- [ ] T1a: Retirar proyectos/tareas y sus registros demo; conservar intacto el modelo Contact temporalmente usado por pedidos.
+- [x] T1a: Retirar proyectos/tareas y sus registros demo; conservar intacto el modelo Contact temporalmente usado por pedidos.
 - [ ] T1b: Retirar el módulo CRM de contactos y todos sus accesos; mantener los datos de pedido para la migración T2.
 - [ ] T2: Migrar `Contact` a `Customer` y actualizar los contratos de pedidos y documentación.
 - [ ] T3: Establecer la identidad visual aprobada y rediseñar layout, navegación, entrada pública, auth y dashboard.
@@ -35,3 +35,5 @@ El cambio se ejecutará en work units apiladas desde `develop`, con aprobación 
 - L4: Plan aprobado por el usuario, incluida la eliminación de registros legacy de proyectos/tareas; Pandorx lo movió a `pdd/progress/`.
 - L5: Dirección visual aprobada por el usuario: “Etiquetas de lote del mercado”; build path code-led. Contrato registrado en `DESIGN.md` y `.impeccable/surfaces/restaurant-operations.md`.
 - L6: T1 se divide en T1a y T1b apilados porque el diff de retiro legacy combinado supera las 600 líneas por PR.
+- L7: T1a quedó en el PR #10, apilado sobre el PR documental #9; la migración destructiva no se ejecutó contra ninguna base local.
+- L8: T1b retira la interfaz CRM y sus datos demo; `Contact` permanece solo para el flujo de pedidos hasta T2.
