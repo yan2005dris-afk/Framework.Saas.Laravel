@@ -39,11 +39,11 @@ Salida: credenciales, sesiones/tokens y autorización de staff/customer; email c
 - Validación: YAML parseado, 5 operaciones y referencias locales revisadas; `git diff --check` limpio; revisión independiente sin bloqueos; Pandorx PR-size **342/600 líneas**.
 - Lint semántico OpenAPI: `not_run`, Spectral/Redocly no están instalados. La implementación de tokens y los Pact provider tests quedan para el siguiente corte.
 
-## Corte T2a: firma de access tokens
+## Corte T2a: núcleo de access y refresh tokens
 - Plan aprobado y movido a `pdd/progress/identity-token-core.md`.
-- Este PR implementa RS256, claims canónicos, keyring por `kid` y configuración del access token. No expone rutas HTTP.
-- La persistencia y rotación de refresh queda en el segundo PR del mismo plan; endpoints de login/registro/refresh/logout, enforcement runtime de mTLS y JWKS siguen después.
-- Evidencia parcial del PR JWT/access: Docker PHPUnit **15 tests, 57 assertions**; Compose config y `git diff --check` correctos; revisión independiente sin blockers; PR-size **451/600 líneas** (por encima de la recomendación orientativa de 400, bajo el límite estricto).
+- PR #42 implementa RS256, claims canónicos, keyring por `kid` y configuración del access token.
+- Este PR agrega persistencia/rotación de refresh con hashes, expiración absoluta y revocación de familia por replay. Ninguno de estos cortes expone rutas HTTP.
+- PR #43 abierto para review. Evidencia de refresh: Docker PHPUnit **19 tests, 73 assertions**; Compose config y `git diff --check` correctos. La revisión independiente no encontró blockers. PostgreSQL concurrency sigue `not_run` en la suite SQLite; PR-size **407/600 líneas**.
 
 ## Decisión aprobada: autenticación BFF e Identity
 - El navegador usa únicamente una cookie de sesión Laravel del BFF, con `HttpOnly`, `Secure` en producción y `SameSite=Lax`; tokens de Identity no se entregan ni almacenan en el browser. El BFF regenera la sesión al autenticar y la invalida al cerrar sesión. Las mutaciones del BFF requieren protección CSRF de Laravel; se valida `Origin` cuando el navegador lo envía.
