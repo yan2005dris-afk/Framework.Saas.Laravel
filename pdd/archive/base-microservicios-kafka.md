@@ -1,6 +1,6 @@
 # Plan: Base de microservicios, Kafka y contratos
 
-Status: review
+Status: done
 
 ## 1. Descripción y alcance
 Establecer runtime compartido mínimo de plataforma, contratos HTTP/eventos versionados, outbox/inbox, Kafka local, Pact Broker, gates de compatibilidad y plantilla de deploy independiente. No implementar lógica de dominio de servicios.
