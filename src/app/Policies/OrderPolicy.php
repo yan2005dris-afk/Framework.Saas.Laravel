@@ -13,6 +13,16 @@ class OrderPolicy
         return $this->canViewOrders($user);
     }
 
+    public function viewCashierBoard(User $user): bool
+    {
+        return $this->userHasRoleInCurrentTenant($user, User::ROLE_OWNER, User::ROLE_CASHIER);
+    }
+
+    public function viewKitchenBoard(User $user): bool
+    {
+        return $this->userHasRoleInCurrentTenant($user, User::ROLE_OWNER, User::ROLE_KITCHEN);
+    }
+
     public function view(User $user, Order $order): bool
     {
         return $this->canViewOrders($user)
@@ -31,7 +41,7 @@ class OrderPolicy
         }
 
         return $user->hasRole(User::ROLE_OWNER, User::ROLE_CASHIER)
-            || ($user->hasRole(User::ROLE_KITCHEN) && $status === 'preparing');
+            || ($user->hasRole(User::ROLE_KITCHEN) && in_array($status, ['preparing', 'ready'], true));
     }
 
     private function canViewOrders(User $user): bool
