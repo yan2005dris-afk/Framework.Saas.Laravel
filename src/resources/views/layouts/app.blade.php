@@ -19,10 +19,13 @@
                 <button class="mobile-menu-button" type="button" aria-label="Open navigation" @click="sidebarOpen = true">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
                 </button>
+                @php
+                    $currentPage = trim($__env->yieldContent('page-title')) ?: (request()->routeIs('products.*') ? 'Menu & products' : (request()->routeIs('staff.*') ? 'Team' : (request()->routeIs('profile.*') ? 'Account settings' : 'Restaurant workspace')));
+                @endphp
                 <div class="topbar-context">
                     <span class="topbar-eyebrow">{{ Auth::user()->tenant?->name ?? 'Restaurant' }}</span>
                     <span class="topbar-divider">/</span>
-                    <span class="topbar-current">{{ trim($__env->yieldContent('page-title', 'Overview')) }}</span>
+                    <span class="topbar-current">{{ $currentPage }}</span>
                 </div>
                 <div class="topbar-user">
                     <span class="topbar-date">{{ now()->translatedFormat('D, d M') }}</span>

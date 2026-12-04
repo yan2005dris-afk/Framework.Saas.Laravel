@@ -24,8 +24,8 @@ El cambio se ejecutará en work units apiladas desde `develop`, con aprobación 
 - [x] T1b: Retirar el módulo CRM de contactos y todos sus accesos; mantener los datos de pedido para la migración T2.
 - [x] T2: Migrar `Contact` a `Customer` y actualizar los contratos de pedidos y documentación.
 - [x] T3a: Aplicar la identidad visual al shell autenticado, navegación por rol y dashboard.
-- [ ] T3b: Rediseñar la landing de tenant, catálogo público y formularios auth.
-- [ ] T4a: Rediseñar checkout, tableros, lista y detalle de pedidos.
+- [x] T3b: Rediseñar la landing de tenant, catálogo público y formularios auth.
+- [x] T4a: Rediseñar checkout, tableros, lista y detalle de pedidos.
 - [ ] T4b: Rediseñar administración de productos y personal.
 - [ ] T5: Integrar las pantallas de reservas con el backend de reservas ya disponible y cerrar accesibilidad/responsive.
 
@@ -45,3 +45,5 @@ El cambio se ejecutará en work units apiladas desde `develop`, con aprobación 
 - L12: La migración pasó en SQLite efímero y la suite completa quedó en 41 pruebas aprobadas (183 aserciones); `docker/app/Dockerfile` ahora incluye `pdo_sqlite`, como requiere phpunit.xml.
 - L13: PR #12 contiene T2; PR #8 actualiza PRD/SRS/contratos para `Customer`. T3 y T4 se dividen en unidades apiladas para mantener cada diff debajo de 600 líneas.
 - L14: PR #13 implementa T3a (shell autenticado, navegación por rol y dashboard) con 418 líneas modificadas y `git diff --check` limpio. T3b rediseña landing, catálogo público y auth desde esa base.
+- L15: PR #14 contiene T3b: portada central/tenant, catálogo/checkout y acceso/registro, con 341 líneas modificadas y `git diff --check` limpio. T4a actualiza vistas de creación, lista, detalle y tableros de pedidos sin cambiar rutas ni reglas del servidor.
+- L16: T4a conserva los contratos, roles, filtros, cambios de estado y precios de servidor; el diff de pedidos queda en 221 líneas modificadas y `git diff --check` limpio.
