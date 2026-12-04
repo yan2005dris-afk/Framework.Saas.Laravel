@@ -4,7 +4,6 @@ namespace Database\Seeders;
 
 use App\Models\Tenant;
 use App\Models\User;
-use App\Tenancy\TenantManager;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
 
@@ -17,8 +16,6 @@ class DatabaseSeeder extends Seeder
     {
         $acme = Tenant::firstOrCreate(['slug' => 'acme'], ['name' => 'Acme Corp']);
         $globex = Tenant::firstOrCreate(['slug' => 'globex'], ['name' => 'Globex']);
-        $tenancy = app(TenantManager::class);
-
         // User::where('email', 'demo@example.com')->update(['tenant_id' => $acme->id]);
 
         $ana = User::updateOrCreate(
@@ -31,22 +28,6 @@ class DatabaseSeeder extends Seeder
             ['name' => 'Gil (Globex)', 'password' => Hash::make('password'), 'tenant_id' => $globex->id],
         );
 
-        $tenancy->setTenant($acme);
-        $web = $acme->projects()->firstOrCreate(
-            ['name' => 'Rediseño sitio web'],
-            ['description' => 'Migración del sitio corporativo a Laravel.'],
-        );
-        $web->tasks()->firstOrCreate(['title' => 'Definir paleta de colores'], ['user_id' => $ana->id]);
-        $web->tasks()->firstOrCreate(['title' => 'Maquetar landing'], ['is_done' => true]);
-
-        $tenancy->setTenant($globex);
-        $erp = $globex->projects()->firstOrCreate(
-            ['name' => 'Módulo inventario ERP'],
-            ['description' => 'Nuevo módulo de stock para el ERP interno.'],
-        );
-        $erp->tasks()->firstOrCreate(['title' => 'Modelo de datos de stock'], ['user_id' => $gil->id]);
-        $erp->tasks()->firstOrCreate(['title' => 'Endpoint de movimientos']);
-
         $acme->contacts()->firstOrCreate(
             ['email' => 'carlos@cliente-acme.com'],
             [
@@ -56,24 +37,6 @@ class DatabaseSeeder extends Seeder
                 'notes' => 'Contacto principal para el rediseño web.',
             ],
         );
-        $acme->contacts()->firstOrCreate(
-            ['email' => 'lucia@proveedores.pe'],
-            [
-                'name' => 'Lucía Torres',
-                'phone' => '+51 912 345 678',
-                'company' => 'Cloud Hosting SAC',
-                'notes' => 'Soporte de infraestructura.',
-            ],
-        );
 
-        $globex->contacts()->firstOrCreate(
-            ['email' => 'roberto@logistica-sur.com'],
-            [
-                'name' => 'Roberto Paredes',
-                'phone' => '+51 955 111 222',
-                'company' => 'Logística Sur',
-                'notes' => 'Proveedor clave de almacén para el ERP.',
-            ],
-        );
     }
 }
