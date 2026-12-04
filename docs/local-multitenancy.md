@@ -25,7 +25,7 @@ Cada usuario pertenece a un tenant. El usuario de Acme inicia sesión en Acme y 
 | Acme Corp (`acme`) | <http://acme.localhost:8000/login> | `ana@acme.test` | `password` |
 | Globex (`globex`) | <http://globex.localhost:8000/login> | `gil@globex.test` | `password` |
 
-Estas dos cuentas se crean solo al ejecutar el seeder. Las contraseñas son públicas y sirven únicamente para desarrollo local. El código actual separa usuarios por tenant; todavía no define roles de autorización distintos como administrador/miembro.
+Estas dos cuentas se crean solo al ejecutar el seeder. Las contraseñas son públicas y sirven únicamente para desarrollo local. Además del aislamiento por tenant, la aplicación define los roles `owner`, `cashier` y `kitchen`; las policies validan el rol junto con el tenant de la petición. El propietario administra el personal y cada rol operativo tiene permisos limitados. Las funciones de pedidos públicos y reservas dependen de que sus entregas estén integradas en la rama que se ejecuta.
 
 Para crear una organización y su primer usuario desde la aplicación, abre <http://localhost:8000/register>. El formulario pide el nombre de organización, nombre de usuario, correo y una contraseña elegida por ti. Al enviar, crea el tenant con slug derivado del nombre y redirige al login de `http://{slug}.localhost:8000/login`. Usa allí el correo y la contraseña elegidos. Los correos de usuario son únicos globalmente.
 
