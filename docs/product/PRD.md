@@ -72,6 +72,7 @@ Los nombres, precios, duración de prueba, cuotas y reglas de sobreuso quedan **
 - Subdominio por tenant y aislamiento de consultas y acciones.
 - Gestión de menú/productos activos, precios y stock.
 - Catálogo público por restaurante y checkout sin cuenta del cliente.
+- Datos del comprador guardados como `Customer` asociado a pedidos; sin directorio CRM independiente.
 - Cálculo de importes en servidor y reserva transaccional del inventario.
 - Paneles internos de pedidos para caja y cocina con transiciones autorizadas.
 - Gestión de mesas y solicitudes públicas de reserva por fecha, hora y comensales.
@@ -101,7 +102,7 @@ Los nombres, precios, duración de prueba, cuotas y reglas de sobreuso quedan **
 ### Pedido para recoger
 
 1. El cliente abre el subdominio público y consulta productos activos.
-2. Envía productos, cantidades y datos de contacto; no envía un total autoritativo.
+2. Envía productos, cantidades y sus datos como comprador; no envía un total autoritativo.
 3. El servidor valida tenant, precio y stock, guarda el pedido y reserva inventario en una transacción.
 4. Caja y cocina procesan el pedido según su rol y el restaurante informa al cliente del estado disponible.
 

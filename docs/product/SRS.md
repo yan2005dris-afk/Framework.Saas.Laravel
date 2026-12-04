@@ -42,16 +42,18 @@ Todos los permisos internos deben comprobar simultáneamente identidad, tenant d
 ### Catálogo y pedidos
 
 - **FR-ORD-01:** El menú público mostrará únicamente productos activos del tenant actual.
-- **FR-ORD-02:** El checkout aceptará datos de contacto, producto y cantidad; ignorará cualquier `tenant_id`, precio o total enviado por el cliente.
+- **FR-ORD-02:** El checkout aceptará datos del comprador, producto y cantidad; ignorará cualquier `tenant_id`, precio o total enviado por el cliente.
 - **FR-ORD-03:** El servidor validará que cada producto pertenezca al tenant, esté activo y tenga stock suficiente.
 - **FR-ORD-04:** El servidor calculará precio capturado, subtotales y total con precisión monetaria definida; no confiará en cálculos del navegador.
 - **FR-ORD-05:** La escritura del pedido, sus líneas y la reserva de stock ocurrirán en una transacción. El bloqueo de filas impedirá sobreventa concurrente.
-- **FR-ORD-06:** Errores de validación no dejarán contactos, pedidos ni reservas parciales.
+- **FR-ORD-06:** Errores de validación no dejarán clientes, pedidos ni reservas parciales.
 - **FR-ORD-07:** Caja y cocina podrán consultar los pedidos de su tenant mediante vistas acordes a sus permisos.
 - **FR-ORD-08:** Las transiciones de estado se validarán en el backend y se rechazarán transiciones no permitidas.
 - **FR-ORD-09:** Cancelar un pedido devolverá stock como máximo una vez y solo cuando ese pedido hubiera reservado stock.
 - **FR-ORD-10:** Completar un pedido no devolverá stock reservado.
 - **FR-ORD-11:** El sistema no cobrará pagos ni almacenará datos de tarjeta en este alcance.
+- **FR-ORD-12:** Cada pedido se asociará a un `Customer` tenant-scoped con nombre y datos de contacto. El cliente se crea desde el flujo de pedido; no existe un directorio CRM independiente.
+- **FR-ORD-13:** La migración de `Contact` a `Customer` conservará IDs, tenant, nombre, email, teléfono e historial de pedidos; los campos CRM `company` y `notes` se retirarán.
 
 Estados objetivo para pedidos: `pending`, `preparing`, `ready`, `completed`, `cancelled`.
 
@@ -123,8 +125,8 @@ La tabla de rutas y los contratos de entrada/salida aparecen en [Contratos Larav
 | Tenant | nombre, slug | raíz del aislamiento; slug único |
 | User | tenant_id, name, email, role | pertenece a un tenant; email único según esquema actual |
 | Product | tenant_id, name, price, stock, is_active | precio/stock no negativos; menú solo activos |
-| Contact | tenant_id, nombre y datos de contacto | pedidos pueden referenciar contacto del mismo tenant |
-| Order | tenant_id, contact_id, status, total, inventory_reserved | agregado de pedido; total y estado server-side |
+| Customer | tenant_id, name, email, phone | datos del comprador asociados a pedidos; sin CRUD CRM |
+| Order | tenant_id, customer_id, status, total, inventory_reserved | agregado de pedido; total y estado server-side |
 | OrderItem | order_id, product_id, quantity, unit_price, subtotal | precio capturado al crear; tenant compatible con pedido/producto |
 | RestaurantTable | tenant_id, name, capacity, is_active | capacidad positiva; solo mesa activa disponible |
 | Reservation | tenant_id, table_id, guest data, party_size, starts_at, ends_at, status | intervalo y mesa pertenecen al tenant |

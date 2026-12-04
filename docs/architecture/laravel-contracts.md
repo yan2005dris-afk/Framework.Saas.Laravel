@@ -47,7 +47,7 @@ Controladores típicos: `App\Http\Controllers\OrderController`, `ReservationCont
 3. Modelos con `BelongsToTenant` filtran por `tenant_id` y asignan el tenant al crear.
 4. Los controladores públicos verifican que haya tenant antes de operar.
 5. Las policies comparan el tenant del usuario/recurso con `TenantManager::id()`.
-6. Las referencias recibidas (`product_id`, `contact_id`, `table_id`) se consultan dentro del tenant; los IDs no son permiso.
+6. Las referencias recibidas (`product_id`, `customer_id`, `table_id`) se consultan dentro del tenant; los IDs no son permiso.
 7. Trabajos en cola, comandos y seeders deben establecer contexto explícito o usar relaciones tenant-scoped; no reutilizar un singleton con contexto residual.
 
 ## 4. Contrato de rutas y requests
@@ -63,7 +63,7 @@ Las rutas siguientes representan el objetivo definido por las ramas de pedidos y
 | `GET /reservations/availability` | `reservations.availability` | `date: Y-m-d`, `time: H:i`, `duration`, `party_size` | Vista HTML o JSON `{"available": boolean}` cuando se solicita JSON |
 | `POST /reservations` | `reservations.store` | Fecha/hora/duración/comensales + `guest_name`, `guest_phone`, `guest_email?` | HTML: redirección; JSON: `201 {message, id}` |
 
-Reglas del checkout: el navegador no envía autoridad sobre `tenant_id`, precio, subtotal ni total. El backend crea/usa contacto, vuelve a leer productos del tenant, bloquea filas, calcula importes, verifica stock y confirma pedido/líneas/reserva en una transacción. Ruta limitada por tasa.
+Reglas del checkout: el navegador no envía autoridad sobre `tenant_id`, precio, subtotal ni total. El backend crea el `Customer` asociado al pedido, vuelve a leer productos del tenant, bloquea filas, calcula importes, verifica stock y confirma pedido/líneas/reserva en una transacción. No hay CRUD independiente de clientes. Ruta limitada por tasa.
 
 Reglas de disponibilidad: la disponibilidad consultada es informativa; `POST` vuelve a seleccionar y bloquear mesa en transacción. Respuestas públicas no deben revelar mesas o reservas ajenas.
 
@@ -91,7 +91,7 @@ Laravel debe retornar 403 cuando el actor carece de permiso y 404 para recursos 
 - Entrada: request validado, modelo autorizado, tenant contextual.
 - Delegación: `OrderWorkflow` para transiciones; persistencia de checkout en transacción de aplicación.
 - Salida: `View`, `RedirectResponse` o error estándar Laravel.
-- Invariantes: tenant y contacto/productos se verifican en servidor; el navegador no determina precios ni estado.
+- Invariantes: tenant y cliente/productos se verifican en servidor; el navegador no determina precios ni estado.
 
 ### `ReservationController`
 
@@ -113,9 +113,9 @@ Laravel debe retornar 403 cuando el actor carece de permiso y 404 para recursos 
 | Vista | Datos que recibe | Acciones/formularios |
 |---|---|---|
 | `orders.public-catalog` | tenant, productos activos | agregar producto/cantidad y enviar checkout |
-| `orders.board` | tipo de tablero, pedidos paginados con contacto/líneas | enviar transición permitida al servidor |
+| `orders.board` | tipo de tablero, pedidos paginados con cliente/líneas | enviar transición permitida al servidor |
 | `orders.index` | pedidos filtrados y paginación | filtro por fecha/estado y navegación |
-| `orders.show` | pedido con contacto, líneas y producto | solicitar estado; backend aplica policy/workflow |
+| `orders.show` | pedido con cliente, líneas y producto | solicitar estado; backend aplica policy/workflow |
 | `reservations.availability` | `available`, slot solicitado | presentar resultado y permitir solicitar reserva |
 | `reservations.index` | reservas con mesa, mesas disponibles/configuradas | crear/editar mesas y actualizar estado según rol |
 
@@ -125,7 +125,8 @@ Una vista no debe recibir secretos ni un modelo sin autorización. Los controles
 
 ### Pedido
 
-- `Order`: `tenant_id`, `contact_id`, `status`, `total`, `inventory_reserved`.
+- `Customer`: `tenant_id`, `name`, `email`, `phone`; asociado a pedidos, no tiene CRUD CRM.
+- `Order`: `tenant_id`, `customer_id`, `status`, `total`, `inventory_reserved`.
 - `OrderItem`: `order_id`, `product_id`, `quantity`, `unit_price`, `subtotal`.
 - `unit_price` es una captura histórica; cambios posteriores al catálogo no alteran el pedido.
 - Estados: `pending → preparing → ready → completed`; cancelación según transición permitida.
