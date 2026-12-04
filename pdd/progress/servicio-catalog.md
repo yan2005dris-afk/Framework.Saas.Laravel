@@ -9,7 +9,8 @@ Tamaño estimado: M (~100-400 líneas).
 Estrategia de entrega: Work item derivado de pedidos-restaurante-qr; contratos independientes, base privada y ejecución paralela según dependencias del plan padre.
 
 ## 2. Dependencias previas
-- Depende de base-microservicios-kafka y de identidad/permisos staff. Tanda 1 en paralelo con Restaurant Profile e Inventory.
+- Depende de `base-microservicios-kafka`, del tenant context de Profile y del contrato de principal/scopes de Identity; no depende de despliegues de esos servicios.
+- Congela producto, variante/SKU, modificadores, moneda y disponibilidad antes de implementar en paralelo con la tanda. Inventory consume ese contrato sin consultar la base de Catalog. Las mutaciones administrativas reciben identidad/roles versionados por HTTP; el menú público no requiere sesión de customer.
 
 ## 3. Specs numeradas
 - **S1**: Microservicio Catalog — Poseer categorías, productos, modificadores, precios y disponibilidad publicada; exponer menú público y emitir cambios versionados, con base PostgreSQL privada.
