@@ -50,7 +50,7 @@ Access JWT claims conform to `src/contracts/http/identity-v1.yaml` and `principa
 - Docker PHPUnit: **19 tests, 73 assertions**; Compose `--profile test config --quiet`: exit 0; `git diff --check`: limpio.
 - La prueba SQLite no valida la concurrencia real de `SELECT ... FOR UPDATE` en PostgreSQL; ese gate queda not_run y se mantiene explícito.
 - Review independiente del corte anterior sin blockers; el ajuste de `refresh_expires_in` con mínimo de 1 segundo tiene regresión de borde.
-- Pandorx PR-size: pendiente después del commit.
+- Pandorx PR-size: **407/600 líneas**; supera por poco la recomendación orientativa de 400, bajo el límite estricto.
 
 ## Verificación
 - Identity Docker PHPUnit test profile, Compose config, `git diff --check`, Pandorx PR-size (limit 600) and independent review for each PR.
