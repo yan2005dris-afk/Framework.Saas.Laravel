@@ -28,13 +28,29 @@ Salida: credenciales, sesiones/tokens y autorización de staff/customer; email c
 - src/services/identity/**; src/contracts/http/**; contracts/pacts/**; migración de identidad legacy documentada.
 
 ## Corte de contratos de fase 1
-- **Contrato congelado** en `src/contracts/schemas/v1/principal-context.schema.json`: principal staff/customer con `tenant_id` opaco y scopes `owner`, `cashier`, `kitchen` o `customer`. No fija todavía transporte de autenticación, emisión de sesiones/tokens ni endpoints de login.
-- Identity valida el tenant contra Profile antes de emitir un principal; `tenant_id` solo no concede acceso. No se aceptan tenant IDs del browser como autoridad.
-- **Pendiente**: deployable Identity, credenciales/sesiones, endpoints autenticados, persistencia y Pact provider.
-- **Validación del corte**: esquema JSON Schema Draft 2020-12 válido; ejemplo de principal staff validado. El transporte de autenticación no se ha fijado en este corte.
+- **Contrato de principal congelado** en `src/contracts/schemas/v1/principal-context.schema.json`: principal staff/customer con `tenant_id` opaco y scopes `owner`, `cashier`, `kitchen` o `customer`. La decisión de transporte se documenta abajo y se especifica en OpenAPI.
+- Antes de invocar Identity, el BFF resuelve el tenant con Profile y obtiene `tenant_id`: usa la resolución tenant+branch para pedidos QR y `GET /api/v1/tenants/{tenantSlug}` para login staff sin sucursal. El resolver tenant-only está en el PR #40. Identity autentica el workload y exige un UUID de tenant bien formado como scope; falla cerrada si falta o es inválido. No consulta Profile en este flujo; `tenant_id` solo no concede acceso y nunca se acepta como autoridad desde el browser. El BFF responde 404 si Profile no resuelve el contexto.
+- **Pendiente**: deployable Identity, credenciales/sesiones, implementación de endpoints, persistencia y Pact provider.
+- **Validación del corte original**: esquema JSON Schema Draft 2020-12 válido; ejemplo de principal staff validado.
+
+## Contrato HTTP de autenticación
+- Contrato BFF↔Identity en `src/contracts/http/identity-v1.yaml`, incluido en el PR #41: registro customer, login customer/staff, rotación de refresh y logout/revocación.
+- Fija mTLS del workload BFF, `tenant_id` derivado de Profile, JWT access corto, refresh opaco hasheado y rotatorio, cookie BFF `SameSite=Lax` y protección CSRF de Laravel.
+- Validación: YAML parseado, 5 operaciones y referencias locales revisadas; `git diff --check` limpio; revisión independiente sin bloqueos; Pandorx PR-size **342/600 líneas**.
+- Lint semántico OpenAPI: `not_run`, Spectral/Redocly no están instalados. La implementación de tokens y los Pact provider tests quedan para el siguiente corte.
+
+## Decisión aprobada: autenticación BFF e Identity
+- El navegador usa únicamente una cookie de sesión Laravel del BFF, con `HttpOnly`, `Secure` en producción y `SameSite=Lax`; tokens de Identity no se entregan ni almacenan en el browser. El BFF regenera la sesión al autenticar y la invalida al cerrar sesión. Las mutaciones del BFF requieren protección CSRF de Laravel; se valida `Origin` cuando el navegador lo envía.
+- El BFF autentica a customer/staff contra Identity por mTLS workload-to-workload. Identity devuelve un access token JWT firmado y de vida corta, además de un refresh token opaco. El BFF mantiene ambos secretos solo en su almacenamiento de sesión server-side.
+- Identity almacena únicamente el hash del refresh token. Cada refresh rota el token; el uso de un token anterior revoca la familia de sesión. Logout revoca la familia indicada. Los access JWT caducan pronto; no se promete revocación instantánea del access token salvo que un consumidor consulte revocación adicional.
+- Los claims del access JWT incluyen `iss`, `sub`, `aud`, `iat`, `exp`, `jti`, `tenant_id`, `actor_type` y `scopes`; los servicios verifican firma, issuer, audience, vigencia y autorización. El payload corresponde al esquema `principal-context`, pero el contexto por sí solo no es token.
+- Las peticiones del browser no contienen un `tenant_id` autoritativo. En flujos QR/menú, el BFF resuelve el par tenant+branch; para login staff sin sucursal, resuelve el tenant por slug. En ambos casos pasa el `tenant_id` resultante a Identity solo por mTLS workload-to-workload. Identity lo usa como scope obligatorio de la operación y falla cerrada si falta; no recibe slugs ni acepta ese contexto directamente del browser.
+- Staff y customer usan login separado. Customer puede registrarse dentro del tenant actual; los scopes los asigna Identity y no son entrada del browser ni del BFF.
+- El contrato HTTP de esta decisión está en `src/contracts/http/identity-v1.yaml`. Refresh token de alta entropía es opaco, rotatorio y almacenado hashed en Identity.
+- **Pendiente antes de producción**: política de expiración/rotación concreta, verificación de email, algoritmo y ciclo de vida de claves JWT/JWKS, emisión/rotación de certificados mTLS y requisitos de audiencias por servicio. El BFF no debe reenviar cookies ni confiar en headers de principal no firmados.
 
 ## Implementación por cortes
 - **T1 foundation listo para revisión**: deployable Laravel/PHP, PostgreSQL privada, health checks, principal con UUID estable, tenant UUID opaco sin FK cross-service, scopes staff/customer compatibles con el contrato y email customer normalizado/único por tenant.
-- No se implementaron login/registro, emisión de principal, sesiones/tokens ni decisiones de transporte de autenticación. No se copiaron ni alteraron registros legacy.
+- No se implementaron login/registro, emisión de principal ni sesiones/tokens. No se copiaron ni alteraron registros legacy.
 - **Migración legacy**: futuro corte con dry-run y conteo fuente/destino, mapping estable legacy ID→principal UUID, copia/verificación de tenant/email/scopes, cambio reversible de lectura y retención de origen hasta aceptación; eliminación sería una operación separada.
 - **Evidencia T1**: Docker Compose `config --quiet`: exit 0; PHPUnit en SQLite en memoria: 8 tests, 15 assertions; incluye regresión de scope del tipo staff permitido pero no asignado; `git diff --check`: limpio. PostgreSQL real y migración de datos legacy: `not_run`.
