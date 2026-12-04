@@ -3,7 +3,7 @@
     <div class="py-8"><div class="mx-auto max-w-3xl sm:px-6 lg:px-8">
         <form method="POST" action="{{ route('orders.store') }}" class="space-y-6 rounded bg-white p-6 shadow" x-data="{ items: [{ productId: '', quantity: 1 }] }">
             @csrf
-            <div><x-input-label for="contact_id" :value="__('Contact')"/><select id="contact_id" name="contact_id" required class="mt-1 block w-full rounded border-gray-300"><option value="">{{ __('Select contact') }}</option>@foreach ($contacts as $contact)<option value="{{ $contact->id }}" @selected(old('contact_id') == $contact->id)>{{ $contact->name }}</option>@endforeach</select><x-input-error :messages="$errors->get('contact_id')" class="mt-2"/></div>
+            <div><x-input-label for="customer_id" :value="__('Customer')"/><select id="customer_id" name="customer_id" required class="mt-1 block w-full rounded border-gray-300"><option value="">{{ __('Select customer') }}</option>@foreach ($customers as $customer)<option value="{{ $customer->id }}" @selected(old('customer_id') == $customer->id)>{{ $customer->name }}</option>@endforeach</select><x-input-error :messages="$errors->get('customer_id')" class="mt-2"/></div>
             <div class="space-y-3">
                 <template x-for="(item, index) in items" :key="index"><div class="grid grid-cols-1 gap-3 md:grid-cols-[1fr_9rem_auto]">
                     <select :name="`items[${index}][product_id]`" x-model="item.productId" required aria-label="{{ __('Product') }}" class="rounded border-gray-300"><option value="">{{ __('Select product') }}</option>@foreach ($products as $product)<option value="{{ $product->id }}">{{ $product->name }} — {{ $product->price }} ({{ __('Stock') }}: {{ $product->stock }})</option>@endforeach</select>

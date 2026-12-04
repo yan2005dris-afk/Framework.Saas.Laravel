@@ -18,7 +18,7 @@ class StoreOrderRequest extends FormRequest
         $tenantId = app(TenantManager::class)->id();
 
         return [
-            'contact_id' => ['required', 'integer', Rule::exists('contacts', 'id')->where('tenant_id', $tenantId)],
+            'customer_id' => ['required', 'integer', Rule::exists('customers', 'id')->where('tenant_id', $tenantId)],
             'items' => ['required', 'array', 'min:1', 'max:50'],
             'items.*.product_id' => [
                 'required', 'integer',

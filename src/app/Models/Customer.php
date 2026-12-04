@@ -7,8 +7,8 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['name', 'email', 'phone', 'company', 'notes', 'tenant_id'])]
-class Contact extends Model
+#[Fillable(['name', 'email', 'phone', 'tenant_id'])]
+class Customer extends Model
 {
     use BelongsToTenant;
 

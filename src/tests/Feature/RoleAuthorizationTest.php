@@ -86,19 +86,19 @@ class RoleAuthorizationTest extends TestCase
         $owner = $this->userFor($tenant, 'owner');
         $cashier = $this->userFor($tenant, 'cashier');
         $kitchen = $this->userFor($tenant, 'kitchen');
-        $contact = $tenant->contacts()->create(['name' => 'Customer']);
+        $customer = $tenant->customers()->create(['name' => 'Customer']);
         $product = $tenant->products()->create([
             'name' => 'Widget', 'price' => '5.30', 'stock' => 5, 'is_active' => true,
         ]);
         $order = $tenant->orders()->create([
-            'contact_id' => $contact->id, 'status' => 'pending', 'total' => '5.30',
+            'customer_id' => $customer->id, 'status' => 'pending', 'total' => '5.30',
         ]);
         app(TenantManager::class)->setTenant($tenant);
         $order->items()->create([
             'product_id' => $product->id, 'quantity' => 1, 'unit_price' => '5.30', 'subtotal' => '5.30',
         ]);
 
-        $payload = ['contact_id' => $contact->id, 'items' => [['product_id' => $product->id, 'quantity' => 1]]];
+        $payload = ['customer_id' => $customer->id, 'items' => [['product_id' => $product->id, 'quantity' => 1]]];
         $this->actingAs($owner)->get('http://acme.localhost/orders')->assertOk();
         $this->actingAs($owner)->get('http://acme.localhost/cashier/orders')->assertOk();
         $this->actingAs($owner)->get('http://acme.localhost/kitchen/orders')->assertOk();
@@ -134,7 +134,7 @@ class RoleAuthorizationTest extends TestCase
         $otherTenant = Tenant::create(['name' => 'Globex', 'slug' => 'globex']);
         $cashier = $this->userFor($tenant, 'cashier');
         $foreignOrder = $otherTenant->orders()->create([
-            'contact_id' => $otherTenant->contacts()->create(['name' => 'Foreign'])->id,
+            'customer_id' => $otherTenant->customers()->create(['name' => 'Foreign'])->id,
             'status' => 'pending',
             'total' => '1.00',
         ]);

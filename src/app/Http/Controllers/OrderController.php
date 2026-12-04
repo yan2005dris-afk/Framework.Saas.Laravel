@@ -3,7 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreOrderRequest;
-use App\Models\Contact;
+use App\Models\Customer;
 use App\Models\Order;
 use App\Models\Product;
 use App\Services\OrderWorkflow;
@@ -64,7 +64,7 @@ class OrderController extends Controller
             : null;
 
         $orders = Order::query()
-            ->with('contact')
+            ->with('customer')
             ->when($filters['status'] ?? null, fn ($query, $status) => $query->where('status', $status))
             ->when($filters['from'] ?? null, fn ($query, $from) => $query->where('created_at', '>=', $from.' 00:00:00'))
             ->when($toExclusive, fn ($query, $to) => $query->where('created_at', '<', $to))
@@ -78,7 +78,7 @@ class OrderController extends Controller
     public function create(): View
     {
         return view('orders.create', [
-            'contacts' => Contact::query()->orderBy('name')->get(),
+            'customers' => Customer::query()->orderBy('name')->get(),
             'products' => Product::query()->where('is_active', true)->orderBy('name')->get(),
         ]);
     }
@@ -102,7 +102,7 @@ class OrderController extends Controller
 
     public function show(Order $order): View
     {
-        $order->load(['contact', 'items.product']);
+        $order->load(['customer', 'items.product']);
 
         return view('orders.show', compact('order'));
     }
@@ -119,7 +119,7 @@ class OrderController extends Controller
     private function board(string $board): View
     {
         $orders = Order::query()
-            ->with(['contact', 'items.product'])
+            ->with(['customer', 'items.product'])
             ->whereIn('status', ['pending', 'preparing', 'ready'])
             ->latest()
             ->paginate(25);
@@ -128,18 +128,18 @@ class OrderController extends Controller
     }
 
     /** @param array<string, mixed> $data
-     *  @param array{name: string, email: ?string, phone: ?string}|null $guestContact
+     *  @param array{name: string, email: ?string, phone: ?string}|null $guestCustomer
      */
-    private function persistOrder(array $data, ?array $guestContact = null): Order
+    private function persistOrder(array $data, ?array $guestCustomer = null): Order
     {
         $tenantId = app(TenantManager::class)->id();
         abort_if($tenantId === null, 404);
         $productIds = collect($data['items'])->pluck('product_id')->unique()->sort()->values();
 
-        return DB::transaction(function () use ($data, $guestContact, $productIds, $tenantId): Order {
-            $contact = $guestContact === null
-                ? Contact::query()->whereKey($data['contact_id'])->where('tenant_id', $tenantId)->firstOrFail()
-                : Contact::create($guestContact);
+        return DB::transaction(function () use ($data, $guestCustomer, $productIds, $tenantId): Order {
+            $customer = $guestCustomer === null
+                ? Customer::query()->whereKey($data['customer_id'])->where('tenant_id', $tenantId)->firstOrFail()
+                : Customer::create($guestCustomer);
 
             $products = Product::query()
                 ->whereKey($productIds->all())
@@ -177,7 +177,7 @@ class OrderController extends Controller
             }
 
             $order = Order::create([
-                'contact_id' => $contact->id,
+                'customer_id' => $customer->id,
                 'status' => 'pending',
                 'total' => $this->fromCents($totalCents),
                 'inventory_reserved' => true,

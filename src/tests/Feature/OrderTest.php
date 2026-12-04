@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Models\Contact;
+use App\Models\Customer;
 use App\Models\Order;
 use App\Models\Product;
 use App\Models\Tenant;
@@ -17,10 +17,10 @@ class OrderTest extends TestCase
 
     public function test_order_uses_server_prices_and_reserves_then_releases_stock_once(): void
     {
-        [$tenant, $user, $contact, $product] = $this->makeTenantData();
+        [$tenant, $user, $customer, $product] = $this->makeTenantData();
 
         $response = $this->actingAs($user)->post('http://acme.localhost/orders', [
-            'contact_id' => $contact->id,
+            'customer_id' => $customer->id,
             'items' => [
                 ['product_id' => $product->id, 'quantity' => 2],
                 ['product_id' => $product->id, 'quantity' => 3],
@@ -57,7 +57,7 @@ class OrderTest extends TestCase
         $this->assertSame(20, $product->fresh()->stock);
 
         $this->actingAs($user)->post('http://acme.localhost/orders', [
-            'contact_id' => $contact->id,
+            'customer_id' => $customer->id,
             'items' => [['product_id' => $product->id, 'quantity' => 1]],
         ])->assertRedirect();
         $completed = Order::query()->latest('id')->firstOrFail();
@@ -71,9 +71,9 @@ class OrderTest extends TestCase
 
     public function test_cancelling_a_legacy_pending_order_does_not_restore_unreserved_stock(): void
     {
-        [$tenant, $user, $contact, $product] = $this->makeTenantData(stock: 20);
+        [$tenant, $user, $customer, $product] = $this->makeTenantData(stock: 20);
         $order = $tenant->orders()->create([
-            'contact_id' => $contact->id, 'status' => 'pending', 'total' => '5.30',
+            'customer_id' => $customer->id, 'status' => 'pending', 'total' => '5.30',
         ]);
         app(TenantManager::class)->setTenant($tenant);
         $order->items()->create([
@@ -90,11 +90,11 @@ class OrderTest extends TestCase
 
     public function test_order_creation_rejects_insufficient_stock_without_creating_an_order(): void
     {
-        [, $user, $contact, $product] = $this->makeTenantData(stock: 2);
+        [, $user, $customer, $product] = $this->makeTenantData(stock: 2);
 
         $this->actingAs($user)
             ->post('http://acme.localhost/orders', [
-                'contact_id' => $contact->id,
+                'customer_id' => $customer->id,
                 'items' => [
                     ['product_id' => $product->id, 'quantity' => 2],
                     ['product_id' => $product->id, 'quantity' => 1],
@@ -134,12 +134,12 @@ class OrderTest extends TestCase
         $order = Order::query()->firstOrFail();
         $this->assertSame($tenant->id, $order->tenant_id);
         $this->assertSame('10.60', $order->total);
-        $this->assertSame('Guest Customer', $order->contact->name);
+        $this->assertSame('Guest Customer', $order->customer->name);
         $this->assertSame(18, $product->fresh()->stock);
         $this->assertDatabaseHas('order_items', ['order_id' => $order->id, 'unit_price' => '5.30']);
     }
 
-    public function test_guest_checkout_rejects_foreign_products_and_rolls_back_contact_on_stock_shortage(): void
+    public function test_guest_checkout_rejects_foreign_products_and_rolls_back_customer_on_stock_shortage(): void
     {
         [$tenant, , , $product] = $this->makeTenantData(stock: 1);
         $otherTenant = Tenant::create(['name' => 'Globex', 'slug' => 'globex']);
@@ -166,23 +166,23 @@ class OrderTest extends TestCase
         ])->assertSessionHasErrors('items');
 
         $this->assertDatabaseCount('orders', 0);
-        $this->assertDatabaseCount('contacts', 1);
+        $this->assertDatabaseCount('customers', 1);
         $this->assertSame(1, $product->fresh()->stock);
     }
 
-    public function test_order_creation_rejects_contacts_and_products_from_another_tenant(): void
+    public function test_order_creation_rejects_customers_and_products_from_another_tenant(): void
     {
-        [, $user, $contact] = $this->makeTenantData();
+        [, $user, $customer] = $this->makeTenantData();
         $other = Tenant::create(['name' => 'Globex', 'slug' => 'globex']);
-        $otherContact = $other->contacts()->create(['name' => 'Foreign contact']);
+        $otherCustomer = $other->customers()->create(['name' => 'Foreign customer']);
         $otherProduct = $other->products()->create([
             'name' => 'Foreign product', 'price' => '1.00', 'stock' => 1, 'is_active' => true,
         ]);
 
         $this->actingAs($user)->post('http://acme.localhost/orders', [
-            'contact_id' => $otherContact->id,
+            'customer_id' => $otherCustomer->id,
             'items' => [['product_id' => $otherProduct->id, 'quantity' => 1]],
-        ])->assertSessionHasErrors(['contact_id', 'items.0.product_id']);
+        ])->assertSessionHasErrors(['customer_id', 'items.0.product_id']);
 
         $this->assertDatabaseCount('orders', 0);
     }
@@ -235,12 +235,12 @@ class OrderTest extends TestCase
 
     public function test_order_list_filters_by_status_and_date(): void
     {
-        [$tenant, $user, $contact] = $this->makeTenantData();
+        [$tenant, $user, $customer] = $this->makeTenantData();
         $pending = $tenant->orders()->create([
-            'contact_id' => $contact->id, 'status' => 'pending', 'total' => '10.00',
+            'customer_id' => $customer->id, 'status' => 'pending', 'total' => '10.00',
         ]);
         $cancelled = $tenant->orders()->create([
-            'contact_id' => $contact->id, 'status' => 'cancelled', 'total' => '10.00',
+            'customer_id' => $customer->id, 'status' => 'cancelled', 'total' => '10.00',
         ]);
 
         $this->actingAs($user)
@@ -251,16 +251,16 @@ class OrderTest extends TestCase
             ->assertDontSee('>'.$cancelled->id.'</a>');
     }
 
-    /** @return array{Tenant, User, Contact, Product} */
+    /** @return array{Tenant, User, Customer, Product} */
     private function makeTenantData(int $stock = 20, string $role = User::ROLE_CASHIER): array
     {
         $tenant = Tenant::create(['name' => 'Acme', 'slug' => 'acme']);
         $user = User::factory()->create(['tenant_id' => $tenant->id, 'role' => $role]);
-        $contact = $tenant->contacts()->create(['name' => 'Customer']);
+        $customer = $tenant->customers()->create(['name' => 'Customer']);
         $product = $tenant->products()->create([
             'name' => 'Widget', 'price' => '5.30', 'stock' => $stock, 'is_active' => true,
         ]);
 
-        return [$tenant, $user, $contact, $product];
+        return [$tenant, $user, $customer, $product];
     }
 }

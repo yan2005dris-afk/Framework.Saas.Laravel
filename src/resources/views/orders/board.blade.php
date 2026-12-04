@@ -9,7 +9,7 @@
         @if (session('status'))<div class="rounded bg-green-100 p-3 text-green-800">{{ session('status') }}</div>@endif
         @forelse ($orders as $order)
             <article class="rounded bg-white p-5 shadow">
-                <div class="flex flex-wrap justify-between gap-3"><h3 class="font-semibold">{{ __('Order') }} #{{ $order->id }} — {{ $order->contact->name }}</h3><span>{{ ucfirst($order->status) }} · {{ $order->total }}</span></div>
+                <div class="flex flex-wrap justify-between gap-3"><h3 class="font-semibold">{{ __('Order') }} #{{ $order->id }} — {{ $order->customer->name }}</h3><span>{{ ucfirst($order->status) }} · {{ $order->total }}</span></div>
                 <ul class="mt-3 list-disc ps-5">@foreach ($order->items as $item)<li>{{ $item->quantity }} × {{ $item->product->name }}</li>@endforeach</ul>
                 @php
                     $actions = $board === 'kitchen'

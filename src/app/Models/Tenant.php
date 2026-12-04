@@ -15,9 +15,9 @@ class Tenant extends Model
         return $this->hasMany(User::class);
     }
 
-    public function contacts(): HasMany
+    public function customers(): HasMany
     {
-        return $this->hasMany(Contact::class);
+        return $this->hasMany(Customer::class);
     }
 
     public function products(): HasMany
