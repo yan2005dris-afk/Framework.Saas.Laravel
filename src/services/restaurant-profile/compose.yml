@@ -7,6 +7,7 @@ services:
       APP_ENV: production
       APP_DEBUG: "false"
       APP_KEY: ${APP_KEY:-}
+      CACHE_STORE: file
       SERVICE_NAME: restaurant-profile
       SERVICE_VERSION: ${SERVICE_VERSION:-0.1.0}
       DB_CONNECTION: pgsql
@@ -15,6 +16,10 @@ services:
       DB_DATABASE: ${DB_DATABASE:-restaurant_profile}
       DB_USERNAME: ${DB_USERNAME:-restaurant_profile}
       DB_PASSWORD: ${DB_PASSWORD:?Database credential is required}
+      IDENTITY_JWT_ISSUER: ${IDENTITY_JWT_ISSUER:-}
+      IDENTITY_JWT_PUBLIC_KEY_PATHS: "${IDENTITY_JWT_PUBLIC_KEY_PATHS:-[]}"
+    volumes:
+      - ${IDENTITY_JWT_KEYS_DIR:-../identity/docker/jwt-keys}:/run/secrets/identity:ro
     command: ["sh", "-ec", "test -n \"$$APP_KEY\" || { echo 'APP_KEY is required' >&2; exit 1; }; exec php-fpm"]
     depends_on:
       restaurant-profile-db:
@@ -66,10 +71,13 @@ services:
     environment:
       APP_ENV: testing
       APP_KEY: base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+      CACHE_STORE: array
       SERVICE_NAME: restaurant-profile
       SERVICE_VERSION: 0.1.0
       DB_CONNECTION: sqlite
       DB_DATABASE: ":memory:"
+      IDENTITY_JWT_ISSUER: https://identity.test
+      IDENTITY_JWT_PUBLIC_KEY_PATHS: "[]"
     command: ["composer", "test"]
 
 volumes:
