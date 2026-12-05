@@ -24,7 +24,7 @@ Estrategia de entrega: Single Pull Request a `develop`.
 Internal PHP services receive a principal UUID, tenant UUID, actor type and server-assigned scopes when issuing access JWTs. The issuer uses the configured common audience `restaurant-services`, which every consumer must validate exactly. Refresh operations receive the raw refresh token only in memory; no browser or client API is introduced here.
 
 ## 5. Contrato de salida
-Access JWT claims conform to `src/contracts/http/identity-v1.yaml` and `principal-context.schema.json`. Refresh persistence supports opaque one-time token rotation and family revocation required by the HTTP contract.
+Access JWT claims conform to `contracts/http/identity-v1.yaml` and `principal-context.schema.json`. Refresh persistence supports opaque one-time token rotation and family revocation required by the HTTP contract.
 
 ## 6. Seguridad y resiliencia
 - Allowlist RS256; never select algorithm from untrusted JWT headers. Require `kid` and configured issuer/audience/expiry. Keep verification keys keyed by `kid`; retain retired public keys for the maximum access lifetime plus clock skew. Do not log secrets or raw tokens.
@@ -34,7 +34,7 @@ Access JWT claims conform to `src/contracts/http/identity-v1.yaml` and `principa
 ## 7. Archivos afectados
 - `src/services/identity/composer.json` and lockfile
 - `src/services/identity/config/`, `app/`, `database/migrations/`, `tests/`
-- `src/contracts/http/identity-v1.yaml`
+- `contracts/http/identity-v1.yaml`
 - `pdd/progress/servicio-identity.md`
 
 ## Implementación por PRs

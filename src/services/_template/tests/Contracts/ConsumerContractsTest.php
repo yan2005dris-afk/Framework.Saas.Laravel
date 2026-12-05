@@ -14,7 +14,7 @@ class ConsumerContractsTest extends TestCase
 {
     private function pactDirectory(): string
     {
-        $directory = getenv('PACT_DIR') ?: dirname(__DIR__, 4).'/contracts/pacts';
+        $directory = getenv('PACT_DIR') ?: dirname(__DIR__, 5).'/contracts/pacts';
         if (! is_dir($directory)) {
             mkdir($directory, 0775, true);
         }

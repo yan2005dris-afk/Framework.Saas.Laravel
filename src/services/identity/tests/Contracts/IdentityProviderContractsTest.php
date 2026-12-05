@@ -85,7 +85,7 @@ final class IdentityProviderContractsTest extends TestCase
                 ->setProviderBranch(getenv('PACT_PROVIDER_BRANCH') ?: (getenv('GITHUB_REF_NAME') ?: 'local')));
             $verifier = (new Verifier($config))->addBroker($broker);
         } else {
-            $pactDir = getenv('PACT_DIR') ?: dirname(__DIR__, 4).'/contracts/pacts';
+            $pactDir = getenv('PACT_DIR') ?: dirname(__DIR__, 5).'/contracts/pacts';
             $verifier->addFile($pactDir.'/restaurant-web-identity-http.json');
         }
 

@@ -25,10 +25,10 @@ Salida: catálogo publicado con precios/moneda y disponibilidad; API pública/ad
 - Tenant/rol validados en servidor; precio y disponibilidad no se aceptan del browser como autoridad; eventos sin PII.
 
 ## 7. Archivos afectados
-- src/services/catalog/**; src/contracts/http/**; contracts/events/**; contratos Pact.
+- src/services/catalog/**; contracts/http/**; contracts/events/**; contratos Pact.
 
 ## Corte de contratos de fase 1
-- **Contrato congelado** en `src/contracts/openapi/v1/catalog.yaml` y `src/contracts/schemas/v1/catalog-product-published.schema.json`: menú publicado por tenant/sucursal, productos con al menos una variante vendible, SKU único dentro del tenant, modificadores, precio decimal-string con moneda ISO 4217 y disponibilidad/evento versionado. Productos simples usan una variante por defecto.
+- **Contrato congelado** en `contracts/openapi/v1/catalog.yaml` y `contracts/schemas/v1/catalog-product-published.schema.json`: menú publicado por tenant/sucursal, productos con al menos una variante vendible, SKU único dentro del tenant, modificadores, precio decimal-string con moneda ISO 4217 y disponibilidad/evento versionado. Productos simples usan una variante por defecto.
 - El browser no es autoridad para tenant, precio o disponibilidad; Catalog no reserva inventario. El tenant/branch se resuelven con Profile.
 - **Corte T1 implementado**: deployable Catalog con health checks, Postgres privada y migraciones/modelos para categorías, productos, variantes, SKU y modificadores. IDs tenant/branch son UUID opacos sin FK externa; constraints compuestas evitan asociaciones de categoría/producto entre tenants o sucursales. SKU es único por tenant.
 - **Corte T2 implementado**: `GET /api/v1/tenants/{tenantSlug}/branches/{branchSlug}/menu` resuelve los slugs por HTTP con Profile (`PROFILE_SERVICE_URL`) y usa exclusivamente sus UUID tenant/sucursal y moneda para consultar Catalog. La consulta limita productos, variantes vendibles y modifiers a tenant+sucursal+moneda; importes salen como decimal strings. Profile 404 se conserva como 404; errores HTTP, timeout, configuración ausente o contexto inválido producen 503. Las mutaciones administrativas, eventos y Pact provider siguen pendientes.

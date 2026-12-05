@@ -25,14 +25,14 @@ Salida: owner de tenant, sucursal, país, timezone IANA, moneda, locale, mesas, 
 - QR opaco, revocable y rate-limited; no confiar en tenant/table IDs del navegador. Config ISO/IANA validada; aislamiento tenant y auditoría de cambios.
 
 ## 7. Archivos afectados
-- src/services/restaurant-profile/**; src/contracts/**; infra/compose/**; docs/architecture/service-data-ownership.md.
+- src/services/restaurant-profile/**; contracts/**; infra/compose/**; docs/architecture/service-data-ownership.md.
 
 ## Implementación por cortes
 - **Corte 1 listo para revisión**: deployable Laravel/PHP, Postgres privada, health checks, tenant/sucursal y configuración regional validada con overrides, lookup por slugs tenant/sucursal ligado en base de datos.
 - **Fuera de este corte**: provisioning autenticado, mesas/QR, políticas delivery, Pact y conexión BFF. Identity principal/scopes y contratos de esos flujos deben quedar fijados antes de implementarlos.
 - **Evidencia**: PHPUnit SQLite en memoria: 6 tests, 13 assertions; Docker Compose `config --quiet`: exit 0; `git diff --check`: limpio. Diff del corte: 552 líneas antes de registrar este PDD, bajo el máximo de 600.
 - **Not run**: Pact HTTP y pruebas PostgreSQL. Pact espera el contrato de Identity; la prueba actual usa SQLite, no demuestra comportamiento/concurrencia específico de PostgreSQL.
-- **Contrato de fase 1**: `src/contracts/openapi/v1/restaurant-profile.yaml` conserva slugs como localizadores públicos y define tenant/branch UUID opacos en la respuesta. El deployable del corte 1 aún necesita persistir/devolver dichos UUID antes de anunciar conformidad; no son claves de autorización.
+- **Contrato de fase 1**: `contracts/openapi/v1/restaurant-profile.yaml` conserva slugs como localizadores públicos y define tenant/branch UUID opacos en la respuesta. El deployable del corte 1 aún necesita persistir/devolver dichos UUID antes de anunciar conformidad; no son claves de autorización.
 - **Validación del contrato**: Docker Compose parseó los YAML y reportó únicamente campos OpenAPI/AsyncAPI desconocidos para su propio esquema; no hay linter OpenAPI/AsyncAPI disponible (`not_run`). Pact provider y conformidad HTTP del deployable quedan pendientes.
 
 ## Corte de referencias públicas

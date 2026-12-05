@@ -18,10 +18,11 @@ S4. Documentar la nueva topología y los comandos de instalación, desarrollo y 
 ## Tasks
 
 - [x] T1a: Mover la aplicación Laravel y actualizar Docker Compose, instrucciones de instalación y referencias activas; conservar `.env`, `storage`, `vendor` y `node_modules`.
-- [ ] T1b: Mover contratos a `contracts/`, actualizar CI, Compose, defaults de `PACT_DIR` y referencias activas de servicios/documentación.
+- [x] T1b: Mover contratos a `contracts/`, actualizar CI, Compose, defaults de `PACT_DIR` y referencias activas de servicios/documentación.
 - [ ] T2: Verificar rutas de build, mount y contrato; confirmar que `src/` contiene solo `apps/` y `services/` y registrar evidencia PDD.
 
 ## Log
 
 - L1: Task scaffolded for slug "src-apps-services-layout": Reorganizar src en apps y services.
 - L2: T1a mueve los archivos versionados a `src/apps/restaurant-web` y actualiza los mounts de Compose, README, PRODUCT y referencias activas. La revisión de rutas y `docker compose config --quiet` pasan; `git diff --check` está limpio. Los datos ignorados del checkout original siguen intactos para el corte local final.
+- L3: T1b mueve contratos versionados a `contracts/` y actualiza Pact CI/Compose, servicios, defaults de fixtures y documentación activa. T2 de verificación del árbol y todos los Compose queda pendiente de registrar.

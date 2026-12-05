@@ -1,6 +1,6 @@
 # Identity service foundation
 
-Independent Laravel 13/PHP 8.4 service with its own PostgreSQL database and private DB network. This foundation stores tenant-bound principal records and scopes that match `src/contracts/schemas/v1/principal-context.schema.json`. Tenant UUIDs are opaque references supplied only by trusted service context; there is no foreign key or query into Profile's database.
+Independent Laravel 13/PHP 8.4 service with its own PostgreSQL database and private DB network. This foundation stores tenant-bound principal records and scopes that match `contracts/schemas/v1/principal-context.schema.json`. Tenant UUIDs are opaque references supplied only by trusted service context; there is no foreign key or query into Profile's database.
 
 ## Local run
 

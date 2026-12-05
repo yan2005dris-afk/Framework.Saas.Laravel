@@ -35,7 +35,7 @@ services:
     environment:
       PACT_BROKER_BASE_URL: ${PACT_BROKER_BASE_URL:-http://broker:9292}
     volumes:
-      - ../../src/contracts/pacts:/pacts:ro
+      - ../../contracts/pacts:/pacts:ro
 
   provider-test:
     build:
@@ -53,7 +53,7 @@ services:
       PACT_PROVIDER_VERSION: ${PACT_PROVIDER_VERSION:-local}
       PACT_PROVIDER_BRANCH: ${PACT_PROVIDER_BRANCH:-local}
     volumes:
-      - ../../src/contracts:/var/www/html/contracts
+      - ../../contracts:/var/www/html/contracts
 
 volumes:
   pact-postgres:

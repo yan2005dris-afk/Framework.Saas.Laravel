@@ -46,3 +46,19 @@ Salida: aplicación funcional bajo `src/apps/restaurant-web/`; `contracts/` comp
 - `git diff --cached --check`: passed.
 - Revisión de `src/` en el corte T1a: carpetas `apps/`, `contracts/` y `services/`.
 - No se ejecutó PHPUnit en este corte: el entorno host no tiene PHP y este worktree aislado no contiene las dependencias locales ignoradas; se documentará el resultado al verificar el stack completo.
+
+## Apply evidence — T1b
+
+- `src/contracts/` se movió a `contracts/`.
+- Se actualizaron `.github/workflows/pact-provider.yml`, `infra/pact/compose.yml`, los mounts de contratos de `_template`, Identity y Ordering, y los fallbacks `PACT_DIR` de los tests.
+- Se actualizaron rutas de contratos en documentación activa y tareas/revisiones PDD. Los documentos del archivo conservan sus rutas históricas.
+- Verificación final de Compose, referencia a rutas antiguas, diff y ejecución de suites: pendiente.
+
+## Apply evidence — verificación completa
+
+- `docker compose config --quiet` en el root y Compose de Pact pasó; los Compose de `_template`, Identity y Ordering también validaron en el worktree aislado.
+- `src/` quedó con únicamente `apps/` y `services/`; `contracts/` comparte ubicación raíz.
+- Búsqueda de referencias: no hay consumidores de runtime apuntando a `src/contracts` ni a la antigua raíz Laravel. Quedan referencias intencionales en este plan/tarea de migración y en notas PDD históricas.
+- `git diff --check` pasó.
+- Suite Laravel en Docker con SQLite en memoria: 1 test pasó y 1 falló con 39 warnings. El fallo no es del movimiento: `OrderTest::test_public_catalog_is_active_and_tenant_scoped_and_guest_checkout_ignores_tampered_totals` reporta `$tenant` indefinida dentro del componente `<x-guest-layout>`; se abrió el work item `fix-guest-layout-tenant-context` para corregirlo en un PR aparte.
+- Suites de servicios: template 15/15, Identity 27/27 y Ordering 8/8; todas pasaron en Docker.

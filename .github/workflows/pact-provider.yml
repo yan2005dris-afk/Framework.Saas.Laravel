@@ -60,13 +60,13 @@ jobs:
           -e APP_ENV=testing
           -e PACT_DIR=/contracts/pacts
           -e PACT_BROKER_BASE_URL -e PACT_BROKER_USERNAME -e PACT_BROKER_PASSWORD
-          -v "$PWD/src/contracts:/contracts"
+          -v "$PWD/contracts:/contracts"
           service-template-test ./vendor/bin/phpunit tests/Contracts/ConsumerContractsTest.php
       - name: Publish consumer pacts to the ephemeral Broker
         run: >-
           docker run --rm --network host
           -e PACT_BROKER_BASE_URL -e PACT_BROKER_USERNAME -e PACT_BROKER_PASSWORD
-          -v "$PWD/src/contracts/pacts:/pacts:ro"
+          -v "$PWD/contracts/pacts:/pacts:ro"
           ghcr.io/pact-foundation/pact-broker-cli:0.9.0
           publish /pacts --consumer-app-version "${GITHUB_SHA}" --branch "${GITHUB_HEAD_REF:-${GITHUB_REF_NAME}}"
       - name: Verify HTTP and async provider contracts and publish results
@@ -76,7 +76,7 @@ jobs:
           -e SERVICE_NAME=service-template -e SERVICE_VERSION=0.1.0
           -e PACT_BROKER_BASE_URL -e PACT_BROKER_USERNAME -e PACT_BROKER_PASSWORD
           -e PACT_PROVIDER_VERSION -e PACT_PROVIDER_BRANCH
-          -v "$PWD/src/contracts:/contracts:ro"
+          -v "$PWD/contracts:/contracts:ro"
           service-template-test ./vendor/bin/phpunit tests/Contracts/ProviderContractsTest.php
       - name: Verify Identity HTTP provider contract
         run: >-
@@ -84,7 +84,7 @@ jobs:
           -e APP_ENV=testing -e PACT_DIR=/contracts/pacts
           -e PACT_BROKER_BASE_URL -e PACT_BROKER_USERNAME -e PACT_BROKER_PASSWORD
           -e PACT_PROVIDER_VERSION -e PACT_PROVIDER_BRANCH
-          -v "$PWD/src/contracts:/contracts:ro"
+          -v "$PWD/contracts:/contracts:ro"
           identity-test ./vendor/bin/phpunit tests/Contracts/IdentityProviderContractsTest.php
       - name: Check deployment compatibility
         run: |
