@@ -42,7 +42,7 @@ The service uses Argon2id only; application startup fails closed if PHP does not
 
 ## Persistence and migration boundary
 
-Customer email is normalized to lowercase and unique per tenant for customer principals. Scope assignment permits only `owner`, `cashier`, and `kitchen` for staff, or `customer` for customer principals. Credential material is stored only in a `credential_hash` field and hidden from model serialization. The foundation adds internal access-token signing and refresh-session persistence/rotation. This cut enforces runtime workload mTLS before login/registration/refresh/logout endpoints are added. JWKS publication and legacy account migration remain later cuts.
+Customer email is normalized to lowercase and unique per tenant for customer principals. Scope assignment permits only `owner`, `cashier`, and `kitchen` for staff, or `customer` for customer principals. Credential material is stored only in a `credential_hash` field and hidden from model serialization. Customer and staff login issue short-lived access JWTs and rotating opaque refresh tokens; the mTLS-only HTTP routes provide refresh and idempotent logout. JWKS publication and legacy account migration remain later cuts.
 
 No legacy records are changed or deleted here. A later migration must use an explicit reversible cutover: dry-run source/target counts, copy with a stable old-ID-to-principal-ID mapping, verify tenant/email/scope parity, switch reads behind a reversible flag, and retain the source until acceptance. Rollback switches reads back; cleanup is a separate approved operation.
 

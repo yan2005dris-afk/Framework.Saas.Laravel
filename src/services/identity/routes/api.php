@@ -28,6 +28,16 @@ RateLimiter::for('identity-login', static function (Request $request): array {
     ];
 });
 
+RateLimiter::for('identity-refresh', static fn (Request $request): array => [
+    Limit::perMinute(600)->by('identity-refresh-global'),
+    Limit::perMinute(10)->by('identity-refresh-token:'.hash('sha256', (string) $request->input('refresh_token'))),
+]);
+
+RateLimiter::for('identity-logout', static fn (Request $request): array => [
+    Limit::perMinute(600)->by('identity-logout-global'),
+    Limit::perMinute(30)->by('identity-logout-token:'.hash('sha256', (string) $request->input('refresh_token'))),
+]);
+
 Route::get('/v1/health', fn () => response()->json([
     'status' => 'up',
     'service' => config('service.name'),
@@ -36,3 +46,6 @@ Route::get('/v1/health', fn () => response()->json([
 
 Route::post('/v1/auth/customers/register', [App\Http\Controllers\AuthController::class, 'registerCustomer'])->middleware('throttle:identity-register');
 Route::post('/v1/auth/customers/login', [App\Http\Controllers\AuthController::class, 'loginCustomer'])->middleware('throttle:identity-login');
+Route::post('/v1/auth/staff/login', [App\Http\Controllers\AuthController::class, 'loginStaff'])->middleware('throttle:identity-login');
+Route::post('/v1/auth/refresh', [App\Http\Controllers\AuthController::class, 'refresh'])->middleware('throttle:identity-refresh');
+Route::post('/v1/auth/logout', [App\Http\Controllers\AuthController::class, 'logout'])->middleware('throttle:identity-logout');
