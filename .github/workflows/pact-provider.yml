@@ -46,6 +46,10 @@ jobs:
         run: docker build --target test -t service-template-test src/services/_template
       - name: Build Identity test image
         run: docker build --target test -t identity-test src/services/identity
+      - name: Build Ordering test image
+        run: docker build --target test -t ordering-test src/services/ordering
+      - name: Run Ordering persistence tests
+        run: docker run --rm ordering-test
       - name: Generate current consumer pacts
         run: >-
           docker run --rm --network host
