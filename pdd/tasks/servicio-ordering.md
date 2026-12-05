@@ -14,7 +14,6 @@ S1. Microservicio Ordering: Poseer agregado de pedido, snapshots inmutables, can
 
 ## Tasks
 
-- [ ] T1: Implementación del work item
 - [ ] T1: Crear skeleton, DB privada, outbox y modelo Order con líneas snapshot y claves idempotentes.
 - [ ] T2: Implementar checkout autenticado para mesa/delivery; validar QR/tenant y calcular precio/cargos desde servicios dueños.
 - [ ] T3: Implementar Saga durable de inventario con reservado/rechazado, timeout, compensación y deduplicación.
@@ -23,3 +22,5 @@ S1. Microservicio Ordering: Poseer agregado de pedido, snapshots inmutables, can
 ## Log
 
 - L1: Task scaffolded for slug "servicio-ordering": Microservicio Ordering.
+- L2: T1 establece runtime privado, esquema de pedidos y snapshots inmutables, idempotencia tenant-scoped y outbox transaccional; checkout, Saga y lifecycle siguen en T2–T4.
+- L3: T1 se entrega en dos PR apilados por el límite de 600 líneas: runtime primero, persistencia/outbox después.

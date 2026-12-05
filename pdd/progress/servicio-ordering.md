@@ -25,3 +25,7 @@ Salida: dueño del pedido y estados autoritativos; snapshots de línea/precio/ca
 
 ## 7. Archivos afectados
 - src/services/ordering/**; contracts/http/**; contracts/events/**; pactos BFF, Inventory, Kitchen, Delivery y Accounting.
+
+## Estado de implementación
+- T1 en curso, dividido en PRs apilados para respetar el máximo de 600 líneas: PR1 runtime/redes/health; PR2 persistencia privada, outbox, snapshots inmutables e idempotencia por tenant.
+- T2–T4 pendientes: checkout y lectura de precios/contexto desde los servicios dueños; Saga de reserva; lifecycle, APIs y Pact.
