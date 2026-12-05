@@ -50,6 +50,10 @@ jobs:
         run: docker build --target test -t ordering-test src/services/ordering
       - name: Run Ordering persistence tests
         run: docker run --rm ordering-test
+      - name: Build Restaurant Profile test image
+        run: docker build --target test -t restaurant-profile-test src/services/restaurant-profile
+      - name: Run Restaurant Profile tests
+        run: docker run --rm restaurant-profile-test
       - name: Generate current consumer pacts
         run: >-
           docker run --rm --network host

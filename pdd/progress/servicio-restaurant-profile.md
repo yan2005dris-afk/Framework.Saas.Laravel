@@ -45,3 +45,7 @@ Salida: owner de tenant, sucursal, país, timezone IANA, moneda, locale, mesas, 
 - La ruta se documenta en OpenAPI y comparte el mismo esquema de respuesta regional que la resolución tenant+sucursal, sin rama ni configuración override.
 - Evidencia: Docker PHPUnit **9 tests, 26 assertions**; Compose `--profile test config --quiet` exit 0; `git diff --check` limpio; PR-size **151/600 líneas**.
 - Lint semántico OpenAPI: `not_run`, Spectral/Redocly no están instalados. El YAML fue revisado estructuralmente.
+
+## Estado T3: mesas y QR
+- En curso en dos PRs apilados: contrato OpenAPI y persistencia tenant/branch-scoped primero; API autenticada para administrar mesas/QR y resolución pública de token después.
+- El secreto QR se almacena solo como SHA-256; se entrega en el cuerpo de resolución, no en URL, y los identificadores públicos nunca autorizan operaciones.

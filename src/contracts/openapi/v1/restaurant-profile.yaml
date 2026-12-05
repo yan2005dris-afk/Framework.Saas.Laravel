@@ -84,8 +84,198 @@ paths:
                       id: { type: string, format: uuid, description: Opaque stable branch reference; not an authorization credential. }
                       name: { type: string, minLength: 1 }
                       slug: { type: string, minLength: 1 }
-                  country: { type: string, pattern: '^[A-Z]{2}$' }
-                  timezone: { type: string, description: IANA timezone identifier. }
-                  currency: { type: string, pattern: '^[A-Z]{3}$', description: ISO 4217 currency code. }
-                  locale: { type: string, minLength: 2, maxLength: 16 }
+                  country: { type: [string, 'null'], pattern: '^[A-Z]{2}$' }
+                  timezone: { type: [string, 'null'], description: IANA timezone identifier. }
+                  currency: { type: [string, 'null'], pattern: '^[A-Z]{3}$', description: ISO 4217 currency code. }
+                  locale: { type: [string, 'null'], minLength: 2, maxLength: 16 }
         '404': { description: Tenant and branch slug pair was not found. }
+  /api/v1/qr/resolve:
+    post:
+      operationId: resolveRestaurantTableQr
+      summary: Resolve an opaque restaurant table QR credential
+      description: >-
+        The QR secret is sent in the request body, never in a URL. Profile
+        stores only its SHA-256 hash, applies request throttling, and rejects
+        unknown, expired, revoked, or inactive-table credentials uniformly.
+        The response contains public tenant, branch, and table references;
+        none of them authorize a request by themselves.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [token]
+              properties:
+                token: { type: string, pattern: '^[A-Fa-f0-9]{64}$', writeOnly: true }
+      responses:
+        '200':
+          description: Active table context resolved.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TableQrContext' }
+        '404': { description: QR credential cannot be resolved. }
+        '422': { description: Request validation failed. }
+        '429': { description: Too many QR resolution attempts. }
+  /api/v1/tenants/{tenantSlug}/branches/{branchSlug}/tables:
+    get:
+      operationId: listRestaurantTables
+      summary: List tables for an authorized restaurant owner
+      security:
+        - IdentityAccessToken: []
+      parameters:
+        - name: tenantSlug
+          in: path
+          required: true
+          schema: { type: string, minLength: 1, maxLength: 100 }
+        - name: branchSlug
+          in: path
+          required: true
+          schema: { type: string, minLength: 1, maxLength: 100 }
+      responses:
+        '200':
+          description: Tables for the authenticated tenant and requested branch.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [tables]
+                properties:
+                  tables:
+                    type: array
+                    items: { $ref: '#/components/schemas/RestaurantTable' }
+        '401': { description: Missing or invalid Identity access token. }
+        '403': { description: Token does not have owner scope for this tenant. }
+        '404': { description: Tenant or branch was not found. }
+    post:
+      operationId: createRestaurantTable
+      summary: Create a table and issue its first QR credential
+      security:
+        - IdentityAccessToken: []
+      parameters:
+        - name: tenantSlug
+          in: path
+          required: true
+          schema: { type: string, minLength: 1, maxLength: 100 }
+        - name: branchSlug
+          in: path
+          required: true
+          schema: { type: string, minLength: 1, maxLength: 100 }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [name, seats]
+              properties:
+                name: { type: string, minLength: 1, maxLength: 80 }
+                seats: { type: integer, minimum: 1, maximum: 100 }
+      responses:
+        '201':
+          description: Table created; raw QR credential is returned once.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [table, qr_token]
+                properties:
+                  table: { $ref: '#/components/schemas/RestaurantTable' }
+                  qr_token: { type: string, pattern: '^[A-Fa-f0-9]{64}$', writeOnly: true }
+        '401': { description: Missing or invalid Identity access token. }
+        '403': { description: Token does not have owner scope for this tenant. }
+        '404': { description: Tenant or branch was not found. }
+        '422': { description: Table data is invalid or name already exists in the branch. }
+  /api/v1/tables/{tableId}/qr:
+    post:
+      operationId: rotateRestaurantTableQr
+      summary: Revoke active QR credentials and issue a replacement
+      security:
+        - IdentityAccessToken: []
+      parameters:
+        - name: tableId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Old credentials revoked; raw replacement is returned once.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [table, qr_token]
+                properties:
+                  table: { $ref: '#/components/schemas/RestaurantTable' }
+                  qr_token: { type: string, pattern: '^[A-Fa-f0-9]{64}$', writeOnly: true }
+        '401': { description: Missing or invalid Identity access token. }
+        '403': { description: Table does not belong to the authenticated tenant or owner scope. }
+        '404': { description: Table was not found. }
+    delete:
+      operationId: revokeRestaurantTableQr
+      summary: Revoke active QR credentials for a table
+      security:
+        - IdentityAccessToken: []
+      parameters:
+        - name: tableId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '204': { description: Active credentials revoked or already absent. }
+        '401': { description: Missing or invalid Identity access token. }
+        '403': { description: Table does not belong to the authenticated tenant or owner scope. }
+        '404': { description: Table was not found. }
+components:
+  securitySchemes:
+    IdentityAccessToken:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: >-
+        RS256 access token from Identity. The service verifies signature, key
+        ID, issuer, exact restaurant-services audience, expiry, subject, tenant
+        UUID, actor type and scopes locally using the configured public key ring.
+  schemas:
+    RestaurantTable:
+      type: object
+      additionalProperties: false
+      required: [id, branch_id, name, seats, is_active]
+      properties:
+        id: { type: string, format: uuid, description: Stable public table reference, not an authorization credential. }
+        branch_id: { type: string, format: uuid, description: Opaque public branch reference. }
+        name: { type: string, minLength: 1, maxLength: 80 }
+        seats: { type: integer, minimum: 1, maximum: 100 }
+        is_active: { type: boolean }
+    TableQrContext:
+      type: object
+      additionalProperties: false
+      required: [tenant, branch, table, country, timezone, currency, locale]
+      properties:
+        tenant:
+          type: object
+          additionalProperties: false
+          required: [id, name, slug]
+          properties:
+            id: { type: string, format: uuid }
+            name: { type: string }
+            slug: { type: string }
+        branch:
+          type: object
+          additionalProperties: false
+          required: [id, name, slug]
+          properties:
+            id: { type: string, format: uuid }
+            name: { type: string }
+            slug: { type: string }
+        table: { $ref: '#/components/schemas/RestaurantTable' }
+        country: { type: [string, 'null'], pattern: '^[A-Z]{2}$' }
+        timezone: { type: [string, 'null'], description: IANA timezone identifier. }
+        currency: { type: [string, 'null'], pattern: '^[A-Z]{3}$' }
+        locale: { type: [string, 'null'], minLength: 2, maxLength: 16 }
