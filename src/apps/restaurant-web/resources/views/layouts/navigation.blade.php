@@ -37,6 +37,9 @@
             <a href="{{ route('staff.index') }}" @class(['sidebar-link', 'is-active' => request()->routeIs('staff.*')]) @click="sidebarOpen = false">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3.5 20v-1a5.5 5.5 0 0 1 11 0v1M16 5.5a3 3 0 0 1 0 5.8M17 15a4.5 4.5 0 0 1 3.5 4.4v.6"/></svg><span>Team</span>
             </a>
+            <a href="{{ route('reservations.tables') }}" @class(['sidebar-link', 'is-active' => request()->routeIs('reservations.*')]) @click="sidebarOpen = false">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="3" rx="1"/><path d="M6 10v9M18 10v9M3 19h18M8 4h8v3"/></svg><span>Reservations & tables</span>
+            </a>
         </nav>
     @endif
 
