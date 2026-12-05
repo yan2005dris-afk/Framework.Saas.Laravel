@@ -1,5 +1,7 @@
 # Restaurant Profile T3 schema apply evidence
 
+Status: review
+
 ## Scope
 
 - Freeze the HTTP contract for opaque table QR resolution and owner table/QR management.
