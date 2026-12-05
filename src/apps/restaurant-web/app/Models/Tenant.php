@@ -30,6 +30,16 @@ class Tenant extends Model
         return $this->hasMany(Order::class);
     }
 
+    public function diningTables(): HasMany
+    {
+        return $this->hasMany(DiningTable::class);
+    }
+
+    public function reservations(): HasMany
+    {
+        return $this->hasMany(Reservation::class);
+    }
+
     /**
      * URL absoluta del subdominio del tenant conservando esquema y puerto.
      */
