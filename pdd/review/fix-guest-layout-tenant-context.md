@@ -6,7 +6,7 @@ Status: review
 Corregir el error de renderizado del catálogo público: `<x-guest-layout>` encapsula la vista del layout y no recibe la variable `$tenant` que el layout usa al renderizar la ruta `orders.public.catalog`. El controlador obtiene correctamente el tenant desde `TenantManager`, pero el componente de Blade lo pierde al cruzar el límite del componente.
 
 Tamaño estimado: S (<100 líneas).
-Estrategia de entrega: PR separado sobre `develop`, sin mezclarlo con los PRs apilados de reorganización de directorios.
+Estrategia de entrega: PR separado apilado sobre la rama del PR de contratos mientras los PRs anteriores de la reorganización sigan abiertos.
 
 ## 2. Dependencias previas
 - Aprobación humana de este plan y transición Pandorx de `plan` a `progress` antes de editar código de producción.
