@@ -1,6 +1,6 @@
 # Plan: Reservas de mesas multitenant
 
-Status: progress
+Status: review
 
 ## 1. Descripción y alcance
 Work unit derivado del plan aprobado operaciones-restaurante-multitenant. Implementa S4 y los controles S5 para disponibilidad y gestión de reservas de mesa, en paralelo con pedidos públicos.

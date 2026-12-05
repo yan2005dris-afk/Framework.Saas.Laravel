@@ -8,6 +8,7 @@ use App\Http\Controllers\ReservationController;
 use App\Http\Controllers\StaffController;
 use App\Models\DiningTable;
 use App\Models\Order;
+use App\Models\Reservation;
 use App\Models\User;
 use App\Tenancy\TenantManager;
 use Illuminate\Support\Facades\Route;
@@ -37,6 +38,10 @@ Route::middleware('auth')->group(function () {
         ->middleware('can:viewAny,'.DiningTable::class)->name('reservations.tables');
     Route::post('/reservations/tables', [ReservationController::class, 'storeTable'])
         ->middleware('can:create,'.DiningTable::class)->name('reservations.tables.store');
+    Route::get('/reservations/manage', [ReservationController::class, 'index'])
+        ->middleware('can:viewAny,'.Reservation::class)->name('reservations.index');
+    Route::patch('/reservations/{reservation}/status', [ReservationController::class, 'updateStatus'])
+        ->middleware('can:updateStatus,reservation')->name('reservations.status');
 
     Route::get('/staff', [StaffController::class, 'index'])
         ->middleware('can:manageStaff,'.User::class)

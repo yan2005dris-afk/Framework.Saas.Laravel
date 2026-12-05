@@ -9,6 +9,8 @@ use App\Models\User;
 use App\Policies\DiningTablePolicy;
 use App\Policies\OrderPolicy;
 use App\Policies\ProductPolicy;
+use App\Policies\ReservationPolicy;
+use App\Models\Reservation;
 use App\Policies\UserPolicy;
 use App\Tenancy\TenantManager;
 use Illuminate\Database\Events\QueryExecuted;
@@ -36,6 +38,7 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(Product::class, ProductPolicy::class);
         Gate::policy(Order::class, OrderPolicy::class);
         Gate::policy(DiningTable::class, DiningTablePolicy::class);
+        Gate::policy(Reservation::class, ReservationPolicy::class);
 
         //
         if (app()->isLocal()) {
