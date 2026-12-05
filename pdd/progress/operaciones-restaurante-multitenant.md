@@ -10,7 +10,7 @@ Estrategia de entrega: Stacked PRs / descomposición por Work Units. PR1 permiso
 
 ## 2. Dependencias previas
 - develop actualizado: Laravel 13, PostgreSQL 16, Vite, Blade, Livewire y Alpine
-- módulo existente de productos y pedidos en src/app/Models/Product.php, Order.php y src/app/Http/Controllers/OrderController.php
+- módulo existente de productos y pedidos en src/apps/restaurant-web/app/Models/Product.php, Order.php y src/apps/restaurant-web/app/Http/Controllers/OrderController.php
 - TenantManager, ResolveTenant y el scope BelongsToTenant existentes
 - referencias locales fuera del repositorio: /tmp/template/AnomaliPOS (MIT, 2fd596d) y /tmp/template/SmartBooking (MIT, e7bc604)
 
@@ -33,11 +33,11 @@ Fail closed si falta tenant/rol; no confiar en IDs/tenant/precios enviados por c
   No resetear ni borrar datos locales; usar base de pruebas aislada para pruebas de flujo y concurrencia; no ejecutar migraciones destructivas sobre el volumen PostgreSQL del usuario.
 
 ## 7. Archivos afectados
-- `src/app/Models/User.php y migraciones/seeders para roles por tenant`
-- `src/app/Http/Middleware y políticas para autorización`
-- `src/app/Models/Product.php, Order.php y modelos de reserva/mesa`
-- `src/app/Http/Controllers/OrderController.php y controladores de checkout/reservas`
-- `src/routes/web.php y rutas por flujo público/operativo`
-- `src/resources/views/orders/** y vistas Blade/Livewire de checkout/caja/cocina/reservas`
-- `src/database/migrations/** para mesas, reservas y rol`
-- `src/tests/Feature/** para aislamiento, roles, pedidos y conflictos de reserva`
+- `src/apps/restaurant-web/app/Models/User.php y migraciones/seeders para roles por tenant`
+- `src/apps/restaurant-web/app/Http/Middleware y políticas para autorización`
+- `src/apps/restaurant-web/app/Models/Product.php, Order.php y modelos de reserva/mesa`
+- `src/apps/restaurant-web/app/Http/Controllers/OrderController.php y controladores de checkout/reservas`
+- `src/apps/restaurant-web/routes/web.php y rutas por flujo público/operativo`
+- `src/apps/restaurant-web/resources/views/orders/** y vistas Blade/Livewire de checkout/caja/cocina/reservas`
+- `src/apps/restaurant-web/database/migrations/** para mesas, reservas y rol`
+- `src/apps/restaurant-web/tests/Feature/** para aislamiento, roles, pedidos y conflictos de reserva`

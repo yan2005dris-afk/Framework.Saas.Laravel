@@ -51,7 +51,7 @@ Crear o volver a cargar los datos de demostración:
 docker compose exec -T app php artisan db:seed
 ```
 
-Para datos propios persistentes, registra la organización desde `/register` y captura los datos desde su subdominio. Para datos reproducibles de desarrollo, añade filas a `src/database/seeders/DatabaseSeeder.php`, asigna los usuarios al `tenant_id` correcto y ejecuta `db:seed`. Si el seeder inserta registros que usan el aislamiento global por tenant, fija el contexto con `TenantManager` como hace el seeder existente.
+Para datos propios persistentes, registra la organización desde `/register` y captura los datos desde su subdominio. Para datos reproducibles de desarrollo, añade filas a `src/apps/restaurant-web/database/seeders/DatabaseSeeder.php`, asigna los usuarios al `tenant_id` correcto y ejecuta `db:seed`. Si el seeder inserta registros que usan el aislamiento global por tenant, fija el contexto con `TenantManager` como hace el seeder existente.
 
 ## Borrar todos los datos de la aplicación y volver a sembrar
 

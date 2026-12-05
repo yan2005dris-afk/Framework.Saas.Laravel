@@ -30,7 +30,7 @@ T1a y T1b son entregas apiladas separadas para respetar el máximo de 600 línea
 ## 2. Dependencias previas
 
 - `develop` en `5dae336`; incluye T2 pedidos públicos/caja/cocina.
-- `src/app/Models/Contact.php` y `orders.contact_id` sirven actualmente al checkout; no se pueden borrar sin migrar esa relación.
+- `src/apps/restaurant-web/app/Models/Contact.php` y `orders.contact_id` sirven actualmente al checkout; no se pueden borrar sin migrar esa relación.
 - El subdominio, `TenantManager`, `ResolveTenant`, `BelongsToTenant` y roles `owner`/`cashier`/`kitchen` siguen siendo contratos obligatorios.
 - `docs/product/PRD.md`, `docs/product/SRS.md` y `docs/architecture/laravel-contracts.md` están en el PR documental #8; coordinar sus referencias/modelo Customer al integrarlo.
 - El backend de reservas aún debe integrarse; T5 depende de esa entrega y de la disponibilidad de sus rutas/modelos.
@@ -80,13 +80,13 @@ Usar únicamente PostgreSQL efímero o una copia desechable para aplicar las mig
 
 ## 7. Archivos afectados
 
-- `src/routes/web.php`
-- `src/app/Http/Controllers/DashboardController.php`, `ProjectController.php`, `TaskController.php`, `ContactController.php`, `OrderController.php`, `ReservationController.php` (cuando esté integrada)
-- `src/app/Models/Project.php`, `Task.php`, `Contact.php`, nuevo `Customer.php`, `Tenant.php`, `Order.php`, `OrderItem.php`
-- `src/app/Policies/**` y middleware solo si la navegación/contrato necesita ajuste; conservar permisos actuales
-- `src/database/migrations/**` para retirar tablas legacy y migrar contactos/pedidos a Customer
-- `src/database/seeders/DatabaseSeeder.php` y factories/tests existentes que nombren Projects/Tasks/Contacts
-- `src/resources/views/layouts/**`, `dashboard.blade.php`, `welcome.blade.php`, `projects/**`, `contacts/**`, `livewire/task-list.blade.php`, `orders/**`, `products/**`, `staff/**`, `reservations/**`
-- `src/resources/css/app.css`, `src/resources/js/**`, `vite.config.js` solo si la dirección visual lo requiere
+- `src/apps/restaurant-web/routes/web.php`
+- `src/apps/restaurant-web/app/Http/Controllers/DashboardController.php`, `ProjectController.php`, `TaskController.php`, `ContactController.php`, `OrderController.php`, `ReservationController.php` (cuando esté integrada)
+- `src/apps/restaurant-web/app/Models/Project.php`, `Task.php`, `Contact.php`, nuevo `Customer.php`, `Tenant.php`, `Order.php`, `OrderItem.php`
+- `src/apps/restaurant-web/app/Policies/**` y middleware solo si la navegación/contrato necesita ajuste; conservar permisos actuales
+- `src/apps/restaurant-web/database/migrations/**` para retirar tablas legacy y migrar contactos/pedidos a Customer
+- `src/apps/restaurant-web/database/seeders/DatabaseSeeder.php` y factories/tests existentes que nombren Projects/Tasks/Contacts
+- `src/apps/restaurant-web/resources/views/layouts/**`, `dashboard.blade.php`, `welcome.blade.php`, `projects/**`, `contacts/**`, `livewire/task-list.blade.php`, `orders/**`, `products/**`, `staff/**`, `reservations/**`
+- `src/apps/restaurant-web/resources/css/app.css`, `src/apps/restaurant-web/resources/js/**`, `src/apps/restaurant-web/vite.config.js` solo si la dirección visual lo requiere
 - `PRODUCT.md`, `DESIGN.md`, `.impeccable/surfaces/**` y documentos `docs/product/**`/`docs/architecture/**` en sus work units
 - `pdd/tasks/interfaz-restaurante.md`, `pdd/plan/interfaz-restaurante.md` y evidencia de `pdd/progress/` tras aprobación

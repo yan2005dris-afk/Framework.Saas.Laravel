@@ -10,7 +10,7 @@ Este alcance sustituye, para la evolución futura, el checkout de invitado defin
 Tamaño estimado: XL (varios servicios y workflows distribuidos).
 Estrategia de entrega: Work units apiladas sobre `develop` actual `0e560b6`. T1 define topología, contratos, cliente Kafka y Pact. Después pueden avanzar en paralelo Restaurant Profile, Identity, Catalog e Inventory; Ordering y Saga depende de esos contratos y servicios; Kitchen, Delivery, Accounting, Ecuador profile e Notifications dependen de los eventos de Ordering y pueden paralelizarse con interfaces estables. Voz queda al final. Cada PR debe tener un resultado verificable, contratos compatibles, health checks, persistencia propia y pruebas de integración. Validar con asesor y fuentes oficiales el alcance contable/fiscal de Ecuador antes de codificar reglas o documentos legales.
 
-**Topología propuesta en este repositorio:** hoy `src/` contiene la aplicación Laravel existente. Se migrará gradualmente a `src/apps/restaurant-web/` como BFF/API gateway Laravel. Los deployables vivirán bajo `src/services/restaurant-profile/`, `identity/`, `catalog/`, `inventory/`, `ordering/`, `kitchen/`, `delivery/`, `accounting/` y `notifications/`; cada directorio tendrá runtime/Dockerfile, configuración, pruebas, migraciones y base de datos privada. `src/contracts/` tendrá contratos públicos versionados y `infra/` la topología local/operativa. No se compartirán tablas, credenciales ni acceso SQL entre servicios. Las cuentas Customer siguen siendo únicas por restaurante.
+**Topología del repositorio:** la aplicación Laravel existente vive en `src/apps/restaurant-web/`; los deployables independientes viven bajo `src/services/restaurant-profile/`, `identity/`, `catalog/`, `inventory/`, `ordering/`, `kitchen/`, `delivery/`, `accounting/` y `notifications/`. Cada servicio tiene runtime/Dockerfile, configuración, pruebas, migraciones y base privada. Los contratos públicos versionados viven en `contracts/` y `infra/` contiene la topología local/operativa. No se comparten tablas, credenciales ni acceso SQL entre servicios. Las cuentas Customer siguen siendo únicas por restaurante.
 
 **Responsabilidad y persistencia:** Restaurant Profile es dueño del registro de tenant y configuración regional, sucursales, mesas, tokens QR y políticas/cargos de delivery; no guarda perfiles de clientes. Identity es dueño de credenciales, sesiones/identificadores y autorizaciones de staff y customer, con customer account única por tenant; otros servicios guardan solo su `customer_id` opaco y datos de contacto de entrega estrictamente necesarios para cumplir el pedido. Catalog es dueño de categorías, productos, modificadores, disponibilidad publicada y precios; Ordering captura snapshot inmutable de nombre/SKU/precio/impuestos/cargos acordados para que cambios futuros al catálogo no reescriban órdenes. Inventory es dueño de existencias, movimientos y reservas con expiración; no deriva disponibilidad leyendo la base del Catalog. Ordering conserva orden, líneas snapshot, pagos solicitados/estado de workflow, canal, estado autoritativo y estado durable de la Saga; el outbox de comandos/eventos se escribe en la misma transacción local que el cambio de orden. Kitchen conserva tickets como proyección reconstruible, offsets/checkpoints y auditoría de acciones; Ordering sigue siendo dueño del estado autoritativo. Delivery conserva asignación/dispatch y datos de entrega/retención; recibe solo la dirección necesaria, con acceso y retención limitados. Accounting es dueño del plan de cuentas, configuración contable, pagos confirmados, asientos balanceados, cierres y auditoría inmutable; no calcula importes desde proyecciones parciales. Notifications conserva preferencias y estado de entrega/reintentos, evitando copiar datos de pedido que no necesita.
 
@@ -21,9 +21,9 @@ Las interacciones web de lectura/command que requieren respuesta inmediata usan 
 ## 2. Dependencias previas
 - `develop` en `0e560b6`, con Laravel/Blade/Livewire/Alpine/Vite, tenancy, roles de staff, Customer, catálogo, checkout invitado, pedidos, stock y tableros.
 - `pdd/progress/interfaz-restaurante.md` y PRs mergeados #13–#16: shell visual, storefront, checkout, operación de pedidos, productos y personal.
-- `src/app/Models/Customer.php` y `Order.customer_id`: Customer actual es un perfil tenant-scoped, no una cuenta autenticable.
-- `src/app/Models/User.php`: identidad existente de owner/cashier/kitchen; el email es globalmente único y el rol customer no debe heredar permisos de staff.
-- `src/app/Services/OrderWorkflow.php` y transacción de checkout: ampliar estados/canales sin permitir sobreventa ni devolver stock dos veces.
+- `src/apps/restaurant-web/app/Models/Customer.php` y `Order.customer_id`: Customer actual es un perfil tenant-scoped, no una cuenta autenticable.
+- `src/apps/restaurant-web/app/Models/User.php`: identidad existente de owner/cashier/kitchen; el email es globalmente único y el rol customer no debe heredar permisos de staff.
+- `src/apps/restaurant-web/app/Services/OrderWorkflow.php` y transacción de checkout: ampliar estados/canales sin permitir sobreventa ni devolver stock dos veces.
 - Definición con el usuario/asesor contable de Ecuador de pagos aceptados, impuestos, documentos fiscales y alcance de libro diario; no inventar obligaciones legales.
 - Work items `pedidos-publicos-operacion` y `interfaz-restaurante`: checkout guest y selección de Customer en el formulario interno son comportamiento actual que este plan evoluciona; el formulario interno de staff puede seguir seleccionando un Customer.
 
@@ -62,12 +62,12 @@ Cada servicio tiene base de datos y secretos propios; no compartir tablas ni acc
 - `apps/restaurant-web/** (BFF/API gateway y vistas web actuales)`
 - `services/{restaurant-profile,identity,catalog,inventory,ordering,kitchen,delivery,accounting,notifications}/**`
 - `contracts/events/**` y `infra/kafka/**` para esquemas, topics, broker local y configuración operativa
-- `src/app/Models/Tenant.php y configuración regional tenant-scoped`
-- `src/app/Models/Customer.php y nueva identidad/autenticación de customer`
-- `src/app/Models/Order.php, OrderItem.php y OrderWorkflow.php`
+- `src/apps/restaurant-web/app/Models/Tenant.php y configuración regional tenant-scoped`
+- `src/apps/restaurant-web/app/Models/Customer.php y nueva identidad/autenticación de customer`
+- `src/apps/restaurant-web/app/Models/Order.php, OrderItem.php y OrderWorkflow.php`
 - `nuevos modelos/migraciones de RestaurantTable, QR, Delivery, payment/accounting ledger`
-- `src/app/Http/Controllers/**, Requests/**, Policies/** y routes/web.php`
-- `src/resources/views/orders/**, customer auth/account, kitchen/cashier y accounting`
-- `src/database/migrations/** y seeders/factories/tests Feature`
-- `src/resources/js/** y src/resources/css/app.css para QR storefront, KDS y voz opcional`
+- `src/apps/restaurant-web/app/Http/Controllers/**, Requests/**, Policies/** y routes/web.php`
+- `src/apps/restaurant-web/resources/views/orders/**, customer auth/account, kitchen/cashier y accounting`
+- `src/apps/restaurant-web/database/migrations/** y seeders/factories/tests Feature`
+- `src/apps/restaurant-web/resources/js/** y src/apps/restaurant-web/resources/css/app.css para QR storefront, KDS y voz opcional`
 - `pdd/tasks/pedidos-restaurante-qr.md y pdd/plan/pedidos-restaurante-qr.md`

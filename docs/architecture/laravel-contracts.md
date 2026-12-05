@@ -161,10 +161,10 @@ El MVP usa formularios web y componentes Livewire; no requiere una segunda aplic
 
 ## 10. Referencias del repositorio
 
-- `src/routes/web.php`
-- `src/app/Http/Middleware/ResolveTenant.php`
-- `src/app/Tenancy/TenantManager.php`
-- `src/app/Models/Concerns/BelongsToTenant.php`
-- `src/app/Policies/OrderPolicy.php` y `ReservationPolicy.php`
-- `src/app/Services/OrderWorkflow.php`, `ReservationAvailability.php`, `ReservationWorkflow.php`
+- `src/apps/restaurant-web/routes/web.php`
+- `src/apps/restaurant-web/app/Http/Middleware/ResolveTenant.php`
+- `src/apps/restaurant-web/app/Tenancy/TenantManager.php`
+- `src/apps/restaurant-web/app/Models/Concerns/BelongsToTenant.php`
+- `src/apps/restaurant-web/app/Policies/OrderPolicy.php` y `ReservationPolicy.php`
+- `src/apps/restaurant-web/app/Services/OrderWorkflow.php`, `ReservationAvailability.php`, `ReservationWorkflow.php`
 - `docs/product/PRD.md` y `docs/product/SRS.md`
