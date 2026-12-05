@@ -9,7 +9,7 @@ Tamaño estimado: S (~10-50 líneas).
 Estrategia de entrega: PR independiente desde develop, anterior a identity-auth-endpoints; completar certs locales de prueba, enforcement Nginx/Compose y guía de emisión/rotación sin incluir certificados privados ni autoridad productiva en el repositorio.
 
 ## 2. Dependencias previas
-- Contrato src/contracts/http/identity-v1.yaml: BffWorkload mutualTLS para endpoints internos.
+- Contrato contracts/http/identity-v1.yaml: BffWorkload mutualTLS para endpoints internos.
 - Servicio Identity existente en src/services/identity; Compose publica el listener HTTP sin autenticación de workload.
 - Plan pdd/progress/identity-auth-endpoints.md depende de esta barrera antes de aceptar tenant_id y emitir tokens.
 
@@ -36,6 +36,6 @@ TLS 1.2+ (preferir 1.3 cuando el runtime lo soporte); certificados de cliente co
 - `src/services/identity/docker/nginx.conf`
 - `src/services/identity/README.md`
 - `src/services/identity/tests/**`
-- `src/contracts/http/identity-v1.yaml`
+- `contracts/http/identity-v1.yaml`
 - `pdd/tasks/identity-mtls-enforcement.md`
 - `pdd/plan/identity-mtls-enforcement.md`

@@ -99,7 +99,7 @@ services:
       CACHE_STORE: array
       PACT_DIR: /contracts/pacts
     volumes:
-      - ../../contracts:/contracts:ro
+      - ../../../contracts:/contracts:ro
     command: ["composer", "test"]
 
 volumes:

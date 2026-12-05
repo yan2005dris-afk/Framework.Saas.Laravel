@@ -31,7 +31,7 @@ HTTP 200 with the tenant's stable public UUID, name, slug, and effective regiona
 - `src/services/restaurant-profile/routes/api.php`
 - `src/services/restaurant-profile/app/Http/Controllers/RestaurantProfileController.php`
 - `src/services/restaurant-profile/tests/Feature/`
-- `src/contracts/openapi/v1/restaurant-profile.yaml`
+- `contracts/openapi/v1/restaurant-profile.yaml`
 - `pdd/progress/servicio-restaurant-profile.md`
 
 ## Evidencia de implementación

@@ -14,7 +14,7 @@ Estrategia de entrega: dos PRs apilados, cada uno bajo el límite duro PDD de 60
 - PR #44 integrado como `93be459`: TLS mutuo en el listener de Identity con CA exclusiva del BFF.
 - Aislar PHP-FPM en una red interna compartida únicamente con Nginx; el contenedor `app` no se conecta a la red externa `microservices`, para que otros servicios no puedan saltarse el ingress mTLS.
 - Contrato vigente BFF↔Identity y resolución de tenant por Restaurant Profile en PR #41/#42.
-- Plan padre pdd/progress/servicio-identity.md y contratos actuales en src/contracts/http.
+- Plan padre pdd/progress/servicio-identity.md y contratos actuales en contracts/http.
 
 ## 3. Specs numeradas
 - **S1**: Customer register/login scoped by tenant — Exponer registro e inicio de sesión de customer con unicidad de email dentro del tenant; el tenant procede del contexto autenticado/resuelto por BFF y nunca de un tenant_id autoritativo enviado por el navegador. Todo endpoint interno está detrás de mTLS y PHP-FPM no es alcanzable desde la red compartida de microservicios.
@@ -36,7 +36,7 @@ Hash con Laravel Hash/Argon2id, límites de concurrencia/costo calibrados para e
 
 ## 7. Archivos afectados
 - `src/services/identity/**`
-- `src/contracts/http/**`
-- `src/contracts/pacts/**`
+- `contracts/http/**`
+- `contracts/pacts/**`
 - `pdd/tasks/identity-auth-endpoints.md`
 - `pdd/plan/identity-auth-endpoints.md`

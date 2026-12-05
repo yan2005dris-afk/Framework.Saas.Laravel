@@ -141,7 +141,7 @@ unidad3-saas-demo/
 ├── docker/app/Dockerfile   # PHP 8.4 + extensiones pgsql + Node
 ├── src/apps/restaurant-web/ # aplicación Laravel 13
 ├── src/services/            # servicios Laravel independientes
-├── src/contracts/           # contratos versionados compartidos
+├── contracts/               # contratos versionados compartidos
 ├── requerimientos.md       # checklist de requisitos (fuente de verdad del avance)
 ├── .windsurfrules          # reglas del proyecto
 └── README.md

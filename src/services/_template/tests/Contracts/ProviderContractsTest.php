@@ -116,7 +116,7 @@ final class ProviderContractsTest extends TestCase
     private function addPactSource(Verifier $verifier, string $filename): void
     {
         if (! getenv('PACT_BROKER_BASE_URL')) {
-            $pactDirectory = getenv('PACT_DIR') ?: dirname(__DIR__, 4).'/contracts/pacts';
+            $pactDirectory = getenv('PACT_DIR') ?: dirname(__DIR__, 5).'/contracts/pacts';
             $verifier->addFile($pactDirectory.'/'.$filename);
         }
     }
