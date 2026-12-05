@@ -126,6 +126,8 @@ final class TableQrApiTest extends TestCase
 
     public function test_public_qr_resolution_is_rate_limited(): void
     {
+        config(['cache.default' => 'database']);
+
         for ($attempt = 0; $attempt < 30; $attempt++) {
             $this->postJson('/api/v1/qr/resolve', ['token' => str_repeat('e', 64)])->assertNotFound();
         }

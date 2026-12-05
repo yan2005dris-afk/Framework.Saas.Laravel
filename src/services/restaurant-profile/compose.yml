@@ -7,7 +7,7 @@ services:
       APP_ENV: production
       APP_DEBUG: "false"
       APP_KEY: ${APP_KEY:-}
-      CACHE_STORE: file
+      CACHE_STORE: database
       SERVICE_NAME: restaurant-profile
       SERVICE_VERSION: ${SERVICE_VERSION:-0.1.0}
       DB_CONNECTION: pgsql
