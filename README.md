@@ -36,7 +36,7 @@ docker compose build app
 docker compose run --rm -T app composer install
 ```
 
-> La carpeta `src/vendor` del host queda "tapada" por el volumen: es solo referencia para el IDE y puede quedar desactualizada. Si el contenedor `app` falla con `Failed opening vendor/autoload.php`, correr el comando de arriba para poblar el volumen.
+> La carpeta `src/apps/restaurant-web/vendor` del host queda "tapada" por el volumen: es solo referencia para el IDE y puede quedar desactualizada. Si el contenedor `app` falla con `Failed opening vendor/autoload.php`, correr el comando de arriba para poblar el volumen.
 
 > **Windows:** si Composer falla con errores tipo `Could not delete ... vendor/composer/...` (problema conocido del bind mount), ejecutar dentro del filesystem del contenedor y copiar el resultado:
 >
@@ -46,13 +46,13 @@ docker compose run --rm -T app composer install
 
 ### 3. Configurar el entorno
 
-Solo si falta `src/.env` (normalmente no va en el repo):
+Solo si falta `src/apps/restaurant-web/.env` (normalmente no va en el repo):
 
 ```bash
-cp src/.env.example src/.env
+cp src/apps/restaurant-web/.env.example src/apps/restaurant-web/.env
 ```
 
-Editar `src/.env` y asegurar el bloque de base de datos:
+Editar `src/apps/restaurant-web/.env` y asegurar el bloque de base de datos:
 
 ```dotenv
 DB_CONNECTION=pgsql
@@ -139,7 +139,9 @@ docker compose down -v
 unidad3-saas-demo/
 ├── docker-compose.yml      # servicios app / vite / db
 ├── docker/app/Dockerfile   # PHP 8.4 + extensiones pgsql + Node
-├── src/                    # aplicación Laravel 13
+├── src/apps/restaurant-web/ # aplicación Laravel 13
+├── src/services/            # servicios Laravel independientes
+├── src/contracts/           # contratos versionados compartidos
 ├── requerimientos.md       # checklist de requisitos (fuente de verdad del avance)
 ├── .windsurfrules          # reglas del proyecto
 └── README.md
@@ -149,7 +151,7 @@ unidad3-saas-demo/
 
 | Problema | Solución |
 |---|---|
-| Página sin estilos / errores CORS a `localhost:5173` | Verificar `server.origin` y `server.cors` en `src/vite.config.js` (ya configurados); hacer hard refresh (Ctrl+F5) |
+| Página sin estilos / errores CORS a `localhost:5173` | Verificar `server.origin` y `server.cors` en `src/apps/restaurant-web/vite.config.js` (ya configurados); hacer hard refresh (Ctrl+F5) |
 | Composer falla sobre el bind mount (Windows) | Usar el workaround de `/tmp` del paso 2 |
 | Puerto ocupado | Cambiar el mapeo en `docker-compose.yml` (`"8001:8000"`, etc.) |
 | Cambios en archivos no disparan HMR | Ya configurado `watch.usePolling` (interval 1s) en `vite.config.js` (necesario en Windows) |

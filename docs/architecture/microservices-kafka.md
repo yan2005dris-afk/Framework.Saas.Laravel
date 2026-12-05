@@ -2,7 +2,7 @@
 
 ## Ownership
 
-- `src/apps/restaurant-web` is reserved for the future web BFF. The current Laravel app stays in place and is not migrated by this work.
+- `src/apps/restaurant-web` contains the existing Laravel web application. Its runtime and routes stay unchanged during the directory migration; extraction into a dedicated BFF remains a later architectural decision.
 - Each `src/services/<name>` owns its HTTP API, database, migrations, secrets and data lifecycle. Services never read another service's database.
 - `src/contracts` owns versioned OpenAPI, event schemas and Pact artifacts; `infra` owns local shared infrastructure only. Kafka carries asynchronous domain events; HTTP is for synchronous queries/commands that need an immediate response.
 

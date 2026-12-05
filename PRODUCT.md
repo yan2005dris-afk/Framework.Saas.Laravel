@@ -40,7 +40,7 @@ Hipótesis comercial recomendada: suscripción mensual previsible por restaurant
 ## Evidence on Hand
 
 - Requisitos y propuesta de negocio en `docs/product/PRD.md` y `docs/product/SRS.md` cuando se integren.
-- Arquitectura Laravel actual en `src/routes/web.php`, `src/app/`, `src/resources/views/` y `src/resources/css/app.css`.
+- Arquitectura Laravel actual en `src/apps/restaurant-web/routes/web.php`, `src/apps/restaurant-web/app/`, `src/apps/restaurant-web/resources/views/` y `src/apps/restaurant-web/resources/css/app.css`.
 - Plan PDD de pedidos, reservas y roles en `pdd/progress/`.
 - El repositorio no contiene un logo, una identidad de restaurante aprobada, fotografías reales, testimonios ni métricas comerciales verificadas. No inventar prueba social ni precios.
 

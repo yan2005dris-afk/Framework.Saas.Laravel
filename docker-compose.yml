@@ -6,7 +6,7 @@ services:
     container_name: saas.laravel-app
     working_dir: /var/www/html
     volumes:
-      - ./src:/var/www/html
+      - ./src/apps/restaurant-web:/var/www/html
       - vendor:/var/www/html/vendor
       - node_modules:/var/www/html/node_modules
     ports:
@@ -29,7 +29,7 @@ services:
     container_name: saas.laravel-vite
     working_dir: /var/www/html
     volumes:
-      - ./src:/var/www/html
+      - ./src/apps/restaurant-web:/var/www/html
       - node_modules:/var/www/html/node_modules
       - vendor:/var/www/html/vendor
     ports:

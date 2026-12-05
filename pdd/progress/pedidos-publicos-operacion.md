@@ -11,8 +11,8 @@ Estrategia de entrega: Stacked PRs / Work Unit: entregar este PR de hasta 600 l�
 ## 2. Dependencias previas
 - pdd/progress/operaciones-restaurante-multitenant.md S2-S3-S5
 - PR1 mergeado en develop: 6850798
-- src/app/Models/Order.php
-- src/app/Services/OrderWorkflow.php
+- src/apps/restaurant-web/app/Models/Order.php
+- src/apps/restaurant-web/app/Services/OrderWorkflow.php
 
 ## 3. Specs numeradas
 - **S1**: Checkout público tenant-scoped — Publicar solo productos activos del tenant actual; permitir checkout invitado; calcular tenant, precios y total en servidor; ignorar valores manipulables del cliente y evitar sobreventa/doble descuento mediante transacciones y bloqueos.
@@ -30,11 +30,11 @@ No confiar en IDs, precios o totales del navegador; validar referencias dentro d
   Usar SQLite de pruebas o base efímera para pruebas. No resetear, borrar ni migrar destructivamente la base PostgreSQL local.
 
 ## 7. Archivos afectados
-- `src/app/Http/Controllers/OrderController.php`
-- `src/app/Models/Order.php`, `src/app/Policies/OrderPolicy.php`, `src/app/Services/OrderWorkflow.php`
-- `src/routes/web.php` y `src/resources/views/orders/{index,show,board,public-catalog}.blade.php`
-- `src/database/migrations/2026_12_04_100003_update_order_statuses.php`
-- `src/tests/Feature/OrderTest.php` y `src/tests/Feature/RoleAuthorizationTest.php`
+- `src/apps/restaurant-web/app/Http/Controllers/OrderController.php`
+- `src/apps/restaurant-web/app/Models/Order.php`, `src/apps/restaurant-web/app/Policies/OrderPolicy.php`, `src/apps/restaurant-web/app/Services/OrderWorkflow.php`
+- `src/apps/restaurant-web/routes/web.php` y `src/apps/restaurant-web/resources/views/orders/{index,show,board,public-catalog}.blade.php`
+- `src/apps/restaurant-web/database/migrations/2026_12_04_100003_update_order_statuses.php`
+- `src/apps/restaurant-web/tests/Feature/OrderTest.php` y `src/apps/restaurant-web/tests/Feature/RoleAuthorizationTest.php`
 
 ## Evidencia de implementación
 - Checkout público resuelto por tenant, muestra productos activos, ignora `tenant_id`/precio/total del cliente, valida referencias y cantidades, bloquea productos y reserva stock dentro de una transacción. `inventory_reserved` distingue pedidos nuevos y estados legacy que ya descontaron; cancelar repone solo reservas reales y completed/cancelled son terminales.
