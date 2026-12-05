@@ -1,6 +1,6 @@
 # Plan: Microservicio Ordering
 
-Status: progress
+Status: review
 
 ## 1. Descripción y alcance
 Poseer agregado de pedido, snapshots inmutables, canales mesa/delivery, lifecycle autoritativo y Saga durable de checkout coordinada con Inventory; base privada y contratos pactados.
