@@ -172,9 +172,15 @@ components:
     BffWorkload:
       type: mutualTLS
       description: >-
-        Authenticates the BFF as a workload. Production certificate issuance,
-        rotation, and trust roots are deployment decisions; public requests
-        must not reach these endpoints directly.
+        Authenticates the BFF as a workload at the Identity TLS ingress. The
+        ingress requires and validates a client certificate chained to the
+        CA dedicated to authorized BFF workloads before forwarding requests.
+        This CA must not issue certificates to unrelated workloads. Missing,
+        expired, invalid, or untrusted certificates are rejected; forwarded
+        certificate headers are not an authentication mechanism. Production
+        certificate issuance, rotation, and trust roots are deployment
+        responsibilities; public requests must not reach these endpoints
+        directly.
   schemas:
     CustomerRegistration:
       type: object

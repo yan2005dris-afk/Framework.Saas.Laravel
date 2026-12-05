@@ -39,12 +39,16 @@ services:
       context: .
       dockerfile: Dockerfile.nginx
     ports:
-      - "${HTTP_PORT:-8082}:80"
+      - "${HTTPS_PORT:-8443}:443"
+    volumes:
+      - ${IDENTITY_MTLS_KEYS_DIR:-./docker/mtls}/server/server.pem:/run/secrets/identity-mtls/server.pem:ro
+      - ${IDENTITY_MTLS_KEYS_DIR:-./docker/mtls}/server/server-key.pem:/run/secrets/identity-mtls/server-key.pem:ro
+      - ${IDENTITY_MTLS_KEYS_DIR:-./docker/mtls}/bff-ca/bff-ca.pem:/run/secrets/identity-mtls/bff-ca.pem:ro
     depends_on:
       app:
         condition: service_healthy
     healthcheck:
-      test: ["CMD-SHELL", "wget -q --spider http://127.0.0.1/up"]
+      test: ["CMD-SHELL", "wget -q --spider --no-check-certificate https://127.0.0.1/up"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -92,6 +96,6 @@ volumes:
 networks:
   microservices:
     external: true
-    name: microservices
+    name: ${MICROSERVICES_NETWORK:-microservices}
   private-db:
     internal: true
