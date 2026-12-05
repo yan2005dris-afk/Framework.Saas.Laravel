@@ -89,14 +89,60 @@ final class AuthenticationEndpointsTest extends TestCase
             'tenant_id' => $tenant,
             'email' => 'BUYER@example.test',
             'password' => 'correct horse battery staple',
-        ])->assertOk()->assertJsonStructure(['token_type', 'access_token', 'expires_in']);
+        ])->assertOk()->assertJsonStructure(['token_type', 'access_token', 'expires_in', 'refresh_token', 'refresh_expires_in']);
 
-        $this->assertArrayNotHasKey('refresh_token', $response->json());
         $claims = JWT::decode($response->json('access_token'), new Key($this->publicKey, 'RS256'));
         $this->assertSame($principal->id, $claims->sub);
         $this->assertSame($tenant, $claims->tenant_id);
         $this->assertSame('customer', $claims->actor_type);
         $this->assertSame(['customer'], $claims->scopes);
+        $this->assertSame(43, strlen($response->json('refresh_token')));
+    }
+
+    public function test_staff_login_uses_only_existing_staff_scopes_and_cannot_elevate_from_request(): void
+    {
+        $tenant = (string) Str::uuid();
+        $staff = $this->principal($tenant, 'staff', 'staff@example.test', 'staff-passphrase-123', ['cashier']);
+        $this->postJson('/api/v1/auth/staff/login', [
+            'tenant_id' => $tenant, 'email' => $staff->email, 'password' => 'staff-passphrase-123',
+            'scopes' => ['owner'],
+        ])->assertBadRequest();
+
+        $response = $this->postJson('/api/v1/auth/staff/login', [
+            'tenant_id' => $tenant, 'email' => $staff->email, 'password' => 'staff-passphrase-123',
+        ])->assertOk()->assertJsonStructure(['access_token', 'refresh_token']);
+        $claims = JWT::decode($response->json('access_token'), new Key($this->publicKey, 'RS256'));
+        $this->assertSame('staff', $claims->actor_type);
+        $this->assertSame(['cashier'], $claims->scopes);
+
+        $customer = $this->principal($tenant, 'customer', 'customer@example.test', 'customer-passphrase-123', ['customer']);
+        $this->postJson('/api/v1/auth/staff/login', [
+            'tenant_id' => $tenant, 'email' => $customer->email, 'password' => 'customer-passphrase-123',
+        ])->assertUnauthorized()->assertJsonPath('code', 'invalid_credentials');
+    }
+
+    public function test_refresh_rotates_and_replay_revokes_the_family_then_logout_is_idempotent(): void
+    {
+        $principal = $this->principal((string) Str::uuid(), 'customer', 'buyer@example.test', 'correct horse battery staple', ['customer']);
+        $first = $this->postJson('/api/v1/auth/customers/login', [
+            'tenant_id' => $principal->tenant_id, 'email' => $principal->email, 'password' => 'correct horse battery staple',
+        ])->assertOk()->json('refresh_token');
+        $secondResponse = $this->postJson('/api/v1/auth/refresh', ['refresh_token' => $first])->assertOk();
+        $second = $secondResponse->json('refresh_token');
+        $this->assertNotSame($first, $second);
+        $this->postJson('/api/v1/auth/refresh', ['refresh_token' => $first])->assertUnauthorized()->assertJsonPath('code', 'invalid_grant');
+        $this->postJson('/api/v1/auth/refresh', ['refresh_token' => $second])->assertUnauthorized();
+        $this->postJson('/api/v1/auth/logout', ['refresh_token' => $second])->assertNoContent();
+        $this->postJson('/api/v1/auth/logout', ['refresh_token' => $second])->assertNoContent();
+    }
+
+    public function test_refresh_endpoint_is_rate_limited(): void
+    {
+        $token = str_repeat('x', 43);
+        foreach (range(1, 10) as $_) {
+            $this->postJson('/api/v1/auth/refresh', ['refresh_token' => $token])->assertUnauthorized();
+        }
+        $this->postJson('/api/v1/auth/refresh', ['refresh_token' => $token])->assertStatus(429)->assertJsonPath('code', 'rate_limited');
     }
 
     public function test_invalid_credentials_have_the_same_response_for_unknown_and_wrong_password(): void

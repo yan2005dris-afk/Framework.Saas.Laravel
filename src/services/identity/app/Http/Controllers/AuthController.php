@@ -4,17 +4,22 @@ namespace App\Http\Controllers;
 
 use App\Models\Principal;
 use App\Services\AccessTokenIssuer;
+use App\Services\InvalidRefreshToken;
+use App\Services\RefreshTokenService;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Validator;
+use Throwable;
 
 final class AuthController
 {
     public function __construct(
         private readonly AccessTokenIssuer $tokens,
+        private readonly RefreshTokenService $refreshTokens,
     ) {}
 
     public function registerCustomer(Request $request): JsonResponse
@@ -78,6 +83,68 @@ final class AuthController
 
     public function loginCustomer(Request $request): JsonResponse
     {
+        return $this->login($request, 'customer');
+    }
+
+    public function loginStaff(Request $request): JsonResponse
+    {
+        return $this->login($request, 'staff');
+    }
+
+    public function refresh(Request $request): JsonResponse
+    {
+        $payload = $this->payload($request, ['refresh_token']);
+        if ($payload instanceof JsonResponse) {
+            return $payload;
+        }
+
+        $validator = Validator::make($payload, ['refresh_token' => ['required', 'string', 'min:32', 'max:512']]);
+        if ($validator->fails()) {
+            return $this->validationProblem($request, $validator->errors()->toArray());
+        }
+
+        try {
+            $refreshGrant = $this->refreshTokens->rotate($payload['refresh_token']);
+        } catch (InvalidRefreshToken) {
+            return $this->problem($request, 401, 'Invalid refresh token', 'invalid_grant', 'Refresh token is invalid.');
+        }
+
+        $principal = Principal::query()->whereKey($refreshGrant->session->principal_id)
+            ->where('tenant_id', $refreshGrant->session->tenant_id)->first();
+        if ($principal === null) {
+            $this->refreshTokens->revoke($refreshGrant->token);
+            return $this->problem($request, 401, 'Invalid refresh token', 'invalid_grant', 'Refresh token is invalid.');
+        }
+
+        try {
+            $accessGrant = $this->tokens->issue($principal);
+        } catch (Throwable $exception) {
+            $this->refreshTokens->revoke($refreshGrant->token);
+            throw $exception;
+        }
+
+        return $this->tokenSet($accessGrant->token, $accessGrant->expiresIn, $refreshGrant->token, $refreshGrant->expiresIn);
+    }
+
+    public function logout(Request $request): Response
+    {
+        $payload = $this->payload($request, ['refresh_token']);
+        if ($payload instanceof JsonResponse) {
+            return $payload;
+        }
+
+        $validator = Validator::make($payload, ['refresh_token' => ['required', 'string', 'min:32', 'max:512']]);
+        if ($validator->fails()) {
+            return $this->validationProblem($request, $validator->errors()->toArray());
+        }
+
+        $this->refreshTokens->revoke($payload['refresh_token']);
+
+        return response()->noContent();
+    }
+
+    private function login(Request $request, string $actorType): JsonResponse
+    {
         $payload = $this->payload($request, ['tenant_id', 'email', 'password']);
         if ($payload instanceof JsonResponse) {
             return $payload;
@@ -100,7 +167,7 @@ final class AuthController
         }
 
         $principal = Principal::query()->where('tenant_id', $payload['tenant_id'])
-            ->where('actor_type', 'customer')->where('email', $payload['email'])->first();
+            ->where('actor_type', $actorType)->where('email', $payload['email'])->first();
         $hash = $principal?->credential_hash;
         if (! is_string($hash) || (password_get_info($hash)['algoName'] ?? null) !== 'argon2id') {
             $hash = app('identity.dummy_credential_hash');
@@ -118,11 +185,19 @@ final class AuthController
         }
 
         $accessGrant = $this->tokens->issue($principal);
+        $refreshGrant = $this->refreshTokens->createFor($principal);
 
+        return $this->tokenSet($accessGrant->token, $accessGrant->expiresIn, $refreshGrant->token, $refreshGrant->expiresIn);
+    }
+
+    private function tokenSet(string $accessToken, int $accessTtl, string $refreshToken, int $refreshTtl): JsonResponse
+    {
         return response()->json([
             'token_type' => 'Bearer',
-            'access_token' => $accessGrant->token,
-            'expires_in' => $accessGrant->expiresIn,
+            'access_token' => $accessToken,
+            'expires_in' => $accessTtl,
+            'refresh_token' => $refreshToken,
+            'refresh_expires_in' => $refreshTtl,
         ]);
     }
 

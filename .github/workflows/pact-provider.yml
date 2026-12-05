@@ -44,6 +44,8 @@ jobs:
       - uses: actions/checkout@v4
       - name: Build template test image
         run: docker build --target test -t service-template-test src/services/_template
+      - name: Build Identity test image
+        run: docker build --target test -t identity-test src/services/identity
       - name: Generate current consumer pacts
         run: >-
           docker run --rm --network host
@@ -68,7 +70,16 @@ jobs:
           -e PACT_PROVIDER_VERSION -e PACT_PROVIDER_BRANCH
           -v "$PWD/src/contracts:/contracts:ro"
           service-template-test ./vendor/bin/phpunit tests/Contracts/ProviderContractsTest.php
+      - name: Verify Identity HTTP provider contract
+        run: >-
+          docker run --rm --network host
+          -e APP_ENV=testing -e PACT_DIR=/contracts/pacts
+          -e PACT_BROKER_BASE_URL -e PACT_BROKER_USERNAME -e PACT_BROKER_PASSWORD
+          -e PACT_PROVIDER_VERSION -e PACT_PROVIDER_BRANCH
+          -v "$PWD/src/contracts:/contracts:ro"
+          identity-test ./vendor/bin/phpunit tests/Contracts/IdentityProviderContractsTest.php
       - name: Check deployment compatibility
         run: |
           docker run --rm --network host -e PACT_BROKER_BASE_URL -e PACT_BROKER_USERNAME -e PACT_BROKER_PASSWORD ghcr.io/pact-foundation/pact-broker-cli:0.9.0 can-i-deploy --pacticipant service-template-http --version "$GITHUB_SHA"
           docker run --rm --network host -e PACT_BROKER_BASE_URL -e PACT_BROKER_USERNAME -e PACT_BROKER_PASSWORD ghcr.io/pact-foundation/pact-broker-cli:0.9.0 can-i-deploy --pacticipant service-template-events --version "$GITHUB_SHA"
+          docker run --rm --network host -e PACT_BROKER_BASE_URL -e PACT_BROKER_USERNAME -e PACT_BROKER_PASSWORD ghcr.io/pact-foundation/pact-broker-cli:0.9.0 can-i-deploy --pacticipant identity-http --version "$GITHUB_SHA"

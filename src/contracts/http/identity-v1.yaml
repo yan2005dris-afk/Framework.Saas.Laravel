@@ -13,8 +13,7 @@ info:
     tenant-only for staff login without a branch) and passes the resulting
     tenant ID only over mTLS. Identity fails closed when that context is
     missing. Tenant IDs from the browser are never authoritative.
-    Target contract: PR1 implements only customer registration and login;
-    staff login, refresh, and logout remain unavailable until stacked PR2.
+    The stacked PR1/PR2 implementation provides all operations listed here.
 servers:
   - url: /
 security:
@@ -74,11 +73,11 @@ paths:
               $ref: '#/components/schemas/LoginCredentials'
       responses:
         '200':
-          description: Authentication succeeded. Only a short-lived access token is returned to the authenticated BFF workload in PR1.
+          description: Authentication succeeded. Access and refresh credentials are returned only to the authenticated BFF workload.
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/CustomerAccessToken'
+                $ref: '#/components/schemas/TokenSet'
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/InvalidCredentials' }
         '422': { $ref: '#/components/responses/ValidationError' }
@@ -210,14 +209,6 @@ components:
       required: [message]
       properties:
         message: { type: string, enum: [If the address is eligible, registration has been accepted.] }
-    CustomerAccessToken:
-      type: object
-      additionalProperties: false
-      required: [token_type, access_token, expires_in]
-      properties:
-        token_type: { type: string, const: Bearer }
-        access_token: { type: string, format: jwt, description: Signed short-lived access JWT, returned only over the authenticated BFF workload channel. }
-        expires_in: { type: integer, minimum: 1, description: Access token lifetime in seconds. }
     TokenSet:
       type: object
       additionalProperties: false

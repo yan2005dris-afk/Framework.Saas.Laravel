@@ -97,6 +97,9 @@ services:
       IDENTITY_ARGON_TIME: 2
       IDENTITY_DUMMY_CREDENTIAL_HASH: ''
       CACHE_STORE: array
+      PACT_DIR: /contracts/pacts
+    volumes:
+      - ../../contracts:/contracts:ro
     command: ["composer", "test"]
 
 volumes:

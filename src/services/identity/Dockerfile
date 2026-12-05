@@ -6,10 +6,11 @@ RUN apk add --no-cache postgresql-libs \
 WORKDIR /var/www/html
 
 FROM base AS test
-RUN apk add --no-cache sqlite-libs \
-    && apk add --no-cache --virtual .test-build-deps $PHPIZE_DEPS sqlite-dev \
-    && docker-php-ext-install pdo_sqlite \
+RUN apk add --no-cache libffi sqlite-libs \
+    && apk add --no-cache --virtual .test-build-deps $PHPIZE_DEPS libffi-dev sqlite-dev \
+    && docker-php-ext-install ffi pdo_sqlite \
     && apk del .test-build-deps
+RUN printf 'ffi.enable=true\n' > /usr/local/etc/php/conf.d/ffi.ini
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 COPY composer.json ./
 RUN composer install --no-interaction --prefer-dist --no-scripts
@@ -21,7 +22,7 @@ CMD ["composer", "test"]
 FROM base AS runtime
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 COPY composer.json ./
-RUN composer install --no-dev --no-interaction --prefer-dist --no-scripts --optimize-autoloader
+RUN composer install --no-dev --ignore-platform-req=ext-ffi --no-interaction --prefer-dist --no-scripts --optimize-autoloader
 COPY . .
 RUN mkdir -p storage/framework/cache storage/framework/sessions storage/framework/views bootstrap/cache \
     && chown -R www-data:www-data storage bootstrap/cache
