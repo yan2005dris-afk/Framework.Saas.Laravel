@@ -16,7 +16,7 @@ class Principal extends Model
 
     protected $keyType = 'string';
 
-    protected $fillable = ['tenant_id', 'actor_type', 'email', 'credential_hash', 'email_verified_at'];
+    protected $fillable = ['tenant_id', 'actor_type', 'name', 'email', 'credential_hash', 'email_verified_at'];
 
     protected $hidden = ['credential_hash'];
 

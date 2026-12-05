@@ -23,6 +23,18 @@ export MICROSERVICES_NETWORK="$network"
 
 docker compose -p "$project" -f "$service_dir/compose.yml" up -d --build --wait
 
+app_container=$(docker compose -p "$project" -f "$service_dir/compose.yml" ps -q app)
+web_container=$(docker compose -p "$project" -f "$service_dir/compose.yml" ps -q web)
+app_networks=$(docker inspect -f '{{range $name, $config := .NetworkSettings.Networks}}{{$name}} {{end}}' "$app_container")
+web_networks=$(docker inspect -f '{{range $name, $config := .NetworkSettings.Networks}}{{$name}} {{end}}' "$web_container")
+case " $app_networks " in
+  *" $network "*) echo 'PHP-FPM must not join the shared microservices network' >&2; exit 1 ;;
+esac
+case " $web_networks " in
+  *" $network "*) ;;
+  *) echo 'Nginx ingress must join the shared microservices network' >&2; exit 1 ;;
+esac
+
 code=$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' \
   --resolve "identity.local:$port:127.0.0.1" \
   --cacert "$cert_dir/server-ca/server-ca.pem" \
