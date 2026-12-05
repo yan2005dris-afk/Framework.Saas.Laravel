@@ -24,3 +24,4 @@ S1. Microservicio Restaurant Profile: Extraer ownership de tenants, sucursales, 
 - L1: Task scaffolded for slug "servicio-restaurant-profile": Microservicio Restaurant Profile.
 - L2: Primer corte implementado en `src/services/restaurant-profile/**`: tenant/sucursal, defaults regionales con overrides, lookup conjunto por slugs y base PostgreSQL privada. Mesa/QR, delivery, Pact y escrituras administrativas autenticadas quedan pendientes de sus contratos.
 - L3: Verificación local: servicio PHPUnit con SQLite en memoria, 6 tests y 13 assertions; Docker Compose `config --quiet` exitoso; `git diff --check` limpio. Pact HTTP/Identity: `not_run`, pendiente de congelar principal/scopes y añadir el proveedor de identidad.
+- L4: T3 se entrega en PRs apilados: primero contrato OpenAPI y persistencia de mesas/hash QR; después verificación JWT de Identity, provisioning, resolución y revocación HTTP.
