@@ -119,6 +119,7 @@ class OrderTest extends TestCase
 
         $this->get('http://acme.localhost/menu')
             ->assertOk()
+            ->assertSee($tenant->name)
             ->assertSee($product->name)
             ->assertDontSee($inactive->name)
             ->assertDontSee($foreign->name);
