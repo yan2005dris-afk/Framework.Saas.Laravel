@@ -1,6 +1,6 @@
 # Plan: Corregir el tenant context del layout guest
 
-Status: progress
+Status: review
 
 ## 1. Descripción y alcance
 Corregir el error de renderizado del catálogo público: `<x-guest-layout>` encapsula la vista del layout y no recibe la variable `$tenant` que el layout usa al renderizar la ruta `orders.public.catalog`. El controlador obtiene correctamente el tenant desde `TenantManager`, pero el componente de Blade lo pierde al cruzar el límite del componente.
