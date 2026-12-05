@@ -1,6 +1,6 @@
 # Plan: Identity: registro e inicio de sesión
 
-Status: progress
+Status: review
 
 ## 1. Descripción y alcance
 Implementar por cortes apilados el flujo HTTP de Identity para autenticación de customers y staff por tenant, consumiendo el núcleo JWT de #42, refresh persistence de #43 y enforcement mTLS de #44.
