@@ -1,6 +1,6 @@
 # Plan: Microservicio Ordering
 
-Status: progress
+Status: review
 
 ## 1. Descripción y alcance
 Poseer agregado de pedido, snapshots inmutables, canales mesa/delivery, lifecycle autoritativo y Saga durable de checkout coordinada con Inventory; base privada y contratos pactados.
@@ -27,5 +27,5 @@ Salida: dueño del pedido y estados autoritativos; snapshots de línea/precio/ca
 - src/services/ordering/**; contracts/http/**; contracts/events/**; pactos BFF, Inventory, Kitchen, Delivery y Accounting.
 
 ## Estado de implementación
-- T1 en curso, dividido en PRs apilados para respetar el máximo de 600 líneas: PR1 runtime/redes/health; PR2 persistencia privada, outbox, snapshots inmutables e idempotencia por tenant.
+- T1 implementada en dos PRs apilados para respetar el máximo de 600 líneas: PR1 runtime/redes/health; PR2 persistencia privada, outbox, snapshots inmutables e idempotencia por tenant.
 - T2–T4 pendientes: checkout y lectura de precios/contexto desde los servicios dueños; Saga de reserva; lifecycle, APIs y Pact.
