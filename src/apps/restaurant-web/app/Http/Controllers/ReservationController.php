@@ -3,8 +3,10 @@
 namespace App\Http\Controllers;
 
 use App\Models\DiningTable;
+use App\Models\Reservation;
 use App\Models\Tenant;
 use App\Services\ReservationService;
+use App\Services\ReservationWorkflow;
 use App\Tenancy\TenantManager;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
@@ -16,6 +18,40 @@ use Illuminate\View\View;
 
 class ReservationController extends Controller
 {
+    public function index(Request $request, TenantManager $tenancy): View
+    {
+        $this->currentTenant($tenancy);
+        Gate::authorize('viewAny', Reservation::class);
+        $filters = $request->validate([
+            'status' => ['nullable', 'in:'.implode(',', Reservation::STATUSES)],
+            'date' => ['nullable', 'date_format:Y-m-d'],
+        ]);
+
+        $reservations = Reservation::query()
+            ->with('diningTable')
+            ->when($filters['status'] ?? null, fn ($query, $status) => $query->where('status', $status))
+            ->when($filters['date'] ?? null, fn ($query, $date) => $query->whereDate('starts_at', $date))
+            ->orderBy('starts_at')
+            ->paginate(20)
+            ->withQueryString();
+
+        return view('reservations.index', compact('reservations', 'filters'));
+    }
+
+    public function updateStatus(Request $request, Reservation $reservation, TenantManager $tenancy, ReservationWorkflow $workflow): RedirectResponse
+    {
+        $this->currentTenant($tenancy);
+        Gate::authorize('updateStatus', $reservation);
+        $data = $request->validate(['status' => ['required', 'in:'.implode(',', Reservation::STATUSES)]]);
+        $workflow->transition($reservation, $data['status']);
+
+        return to_route('reservations.index', array_filter([
+            'status' => $request->query('status'),
+            'date' => $request->query('date'),
+        ]))
+            ->with('status', __('Reservation updated.'));
+    }
+
     public function create(TenantManager $tenancy): View
     {
         abort_if($tenancy->id() === null, 404);

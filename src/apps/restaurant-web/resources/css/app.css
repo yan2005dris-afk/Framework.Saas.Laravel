@@ -127,4 +127,11 @@
 .reservation-table-form-card .management-form .form-field { gap: 7px; font-size: 14px; }
 .reservation-table-form-card .management-form input { min-height: 46px; font-size: 16px; }
 .reservation-table-form-card [role=alert] { margin: 0; color: #a34331; font-size: 13px; }
+.reservation-table td:first-child { min-width: 180px; }
+.reservation-table td:first-child strong,.reservation-table td:first-child span,.reservation-table td:nth-child(2) span { display: block; }
+.reservation-table td { vertical-align: middle; }
+.reservation-status-form { display: flex; min-width: 175px; align-items: center; gap: 7px; }
+.reservation-status-form select { min-height: 40px; min-width: 105px; border: 1px solid #cfc8bb; border-radius: 6px; padding: 6px 8px; background: white; color: var(--ink); font: inherit; }
+.reservation-status-form :focus-visible { outline: 3px solid #9aa545; outline-offset: 2px; }
+.reservation-status-form button { min-height: 40px; }
 @media (max-width: 700px) { .reservation-page { width: min(100% - 28px, 600px); margin-block: 28px; }.reservation-fields { grid-template-columns: 1fr; }.reservation-request .reservation-submit,.reservation-submit { width: 100%; }.reservation-management-layout { grid-template-columns: 1fr; }.reservation-management-page .operations-intro { align-items: stretch; }.reservation-management-page .operations-intro .button-primary { width: 100%; } }

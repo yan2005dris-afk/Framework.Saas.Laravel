@@ -22,7 +22,19 @@ class Reservation extends Model
 
     public const STATUS_COMPLETED = 'completed';
 
+    public const STATUSES = [self::STATUS_PENDING, self::STATUS_CONFIRMED, self::STATUS_CANCELLED, self::STATUS_COMPLETED];
+
     public const BLOCKING_STATUSES = [self::STATUS_PENDING, self::STATUS_CONFIRMED];
+
+    /** @return list<string> */
+    public function nextStatuses(): array
+    {
+        return match ($this->status) {
+            self::STATUS_PENDING => [self::STATUS_CONFIRMED, self::STATUS_CANCELLED],
+            self::STATUS_CONFIRMED => [self::STATUS_CANCELLED, self::STATUS_COMPLETED],
+            default => [],
+        };
+    }
 
     protected function casts(): array
     {
