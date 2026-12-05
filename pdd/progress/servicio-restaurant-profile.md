@@ -49,3 +49,5 @@ Salida: owner de tenant, sucursal, país, timezone IANA, moneda, locale, mesas, 
 ## Estado T3: mesas y QR
 - En curso en dos PRs apilados: contrato OpenAPI y persistencia tenant/branch-scoped primero; API autenticada para administrar mesas/QR y resolución pública de token después.
 - El secreto QR se almacena solo como SHA-256; se entrega en el cuerpo de resolución, no en URL, y los identificadores públicos nunca autorizan operaciones.
+- T3a se integró en PR #51 a `develop` (commit merge `286b570`). T3b se implementa desde `feature/profile-table-qr-api`: validación local RS256/kid/audience/issuer/sujeto/tenant/scopes, operaciones owner con aislamiento por tenant, rotación/revocación transaccional y resolución QR pública rate-limited.
+- T3b API lista para revisión: PHPUnit **17 tests, 95 assertions**; Compose test config, `jq` y `git diff --check` correctos. La verificación Pact de Profile queda para la integración BFF/Ordering porque aún no existe un consumer pact para estas rutas.

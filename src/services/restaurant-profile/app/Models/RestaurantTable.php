@@ -28,6 +28,11 @@ class RestaurantTable extends Model
         return $this->belongsTo(Branch::class);
     }
 
+    public function tenant(): BelongsTo
+    {
+        return $this->belongsTo(Tenant::class);
+    }
+
     public function qrTokens(): HasMany
     {
         return $this->hasMany(TableQrToken::class, 'table_id');

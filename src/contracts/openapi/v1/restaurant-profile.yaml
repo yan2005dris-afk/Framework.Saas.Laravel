@@ -186,7 +186,7 @@ paths:
                 required: [table, qr_token]
                 properties:
                   table: { $ref: '#/components/schemas/RestaurantTable' }
-                  qr_token: { type: string, pattern: '^[A-Fa-f0-9]{64}$', writeOnly: true }
+                  qr_token: { type: string, pattern: '^[A-Fa-f0-9]{64}$', description: Raw QR credential returned once; the client must store it in the QR image and discard the displayed value. }
         '401': { description: Missing or invalid Identity access token. }
         '403': { description: Token does not have owner scope for this tenant. }
         '404': { description: Tenant or branch was not found. }
@@ -213,7 +213,7 @@ paths:
                 required: [table, qr_token]
                 properties:
                   table: { $ref: '#/components/schemas/RestaurantTable' }
-                  qr_token: { type: string, pattern: '^[A-Fa-f0-9]{64}$', writeOnly: true }
+                  qr_token: { type: string, pattern: '^[A-Fa-f0-9]{64}$', description: Raw replacement QR credential returned once. }
         '401': { description: Missing or invalid Identity access token. }
         '403': { description: Table does not belong to the authenticated tenant or owner scope. }
         '404': { description: Table was not found. }
