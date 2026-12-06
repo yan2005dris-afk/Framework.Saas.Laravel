@@ -69,10 +69,16 @@ Generar la key de la aplicación:
 docker compose run --rm -T app php artisan key:generate
 ```
 
-### 4. Levantar los servicios
+### 4. Preparar y levantar la plataforma completa
 
 ```bash
-docker compose up -d
+./scripts/dev/up-platform.sh
+```
+
+El primer arranque genera credenciales locales y certificados mTLS de desarrollo. Después, puedes iniciar o reconstruir todo con el comando habitual:
+
+```bash
+dc up --build -d
 ```
 
 Esto inicia:
@@ -81,7 +87,9 @@ Esto inicia:
 |---|---|---|
 | `app` | `8000` | `php artisan serve` |
 | `vite` | `5173` | Dev server Vite (HMR). Corre `npm install` automáticamente al iniciar |
-| `db` | `5432` | PostgreSQL (`saas_demo` / `saas` / `secret`) |
+| `db` | `5434` (host) | PostgreSQL (`saas_demo` / `saas` / `secret`), puerto `5432` dentro de Compose |
+| `kafka` | `9092` | Broker Kafka local |
+| servicios implementados | `8081`–`8085`, `8443` | Identity (mTLS), Restaurant Profile, Catalog, Inventory y Ordering, cada uno con su PostgreSQL privado |
 
 ### 5. Ejecutar migraciones
 
@@ -105,6 +113,27 @@ docker compose exec -T app php artisan test --filter=OrderTest
 ```
 
 Cada producto, pedido y línea pertenece a un tenant. Los formularios de pedido solo aceptan contactos y productos de la organización activa.
+
+## Plataforma local completa
+
+Tras el bootstrap de una sola vez, `dc up --build -d` desde la raíz inicia la app monolítica, Vite, PostgreSQL, Kafka y todos los microservicios que ya tienen runtime:
+
+```bash
+./scripts/dev/migrate-platform.sh
+./scripts/dev/check-platform.sh
+```
+
+El bootstrap crea `.env.platform/*.env` con claves Laravel y contraseñas aleatorias únicas por servicio, con permisos `0600`; genera certificados mTLS de Identity solo si faltan. Estos archivos locales están ignorados por Git. No uses estas credenciales/certificados en entornos compartidos o producción.
+
+La app y los servicios comparten un único proyecto Compose y mantienen bases PostgreSQL independientes. Los puertos locales son: app `8000`, Vite `5173`, Restaurant Profile `8081`, Catalog `8082`, Identity mTLS `8443`, Inventory `8084` y Ordering `8085`; Kafka publica `9092`. Los Postgres de microservicios no publican puertos al host.
+
+El lanzador no aplica migraciones automáticamente. `migrate-platform.sh` las ejecuta explícitamente en la app y los cinco servicios. `check-platform.sh` verifica Laravel, Kafka y los endpoints de salud, usando mTLS para Identity. Para detener la plataforma sin borrar datos:
+
+```bash
+./scripts/dev/down-platform.sh
+```
+
+Ese comando no usa `down -v`; conserva los volúmenes PostgreSQL. Kitchen, Delivery, Accounting y Notifications todavía no tienen runtime ejecutable en el repositorio y por eso no aparecen como contenedores. Pact Broker sigue iniciándose por separado para las pruebas de contratos.
 
 ## Comandos útiles
 
