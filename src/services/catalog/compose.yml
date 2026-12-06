@@ -1,5 +1,5 @@
 services:
-  app:
+  catalog-app:
     build:
       context: .
       target: runtime
@@ -25,16 +25,16 @@ services:
       interval: 10s
       timeout: 5s
       retries: 3
-    networks: [microservices, private-db]
+    networks: [microservices, catalog-private-db]
 
-  web:
+  catalog-web:
     build:
       context: .
       dockerfile: Dockerfile.nginx
     ports:
       - "${HTTP_PORT:-8082}:80"
     depends_on:
-      app:
+      catalog-app:
         condition: service_healthy
     healthcheck:
       test: ["CMD-SHELL", "wget -q --spider http://127.0.0.1/up"]
@@ -56,9 +56,9 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
-    networks: [private-db]
+    networks: [catalog-private-db]
 
-  test:
+  catalog-test:
     profiles: [test]
     user: "${LOCAL_UID:-1000}:${LOCAL_GID:-1000}"
     build:
@@ -75,10 +75,11 @@ services:
 
 volumes:
   catalog_pg_data:
+    name: catalog_catalog_pg_data
 
 networks:
   microservices:
     external: true
     name: microservices
-  private-db:
+  catalog-private-db:
     internal: true

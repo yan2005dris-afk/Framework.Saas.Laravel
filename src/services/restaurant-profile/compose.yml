@@ -1,5 +1,5 @@
 services:
-  app:
+  restaurant-profile-app:
     build:
       context: .
       target: runtime
@@ -29,16 +29,16 @@ services:
       interval: 10s
       timeout: 5s
       retries: 3
-    networks: [microservices, private-db]
+    networks: [microservices, restaurant-profile-private-db]
 
-  web:
+  restaurant-profile-web:
     build:
       context: .
       dockerfile: Dockerfile.nginx
     ports:
       - "${HTTP_PORT:-8081}:80"
     depends_on:
-      app:
+      restaurant-profile-app:
         condition: service_healthy
     healthcheck:
       test: ["CMD-SHELL", "wget -q --spider http://127.0.0.1/up"]
@@ -60,9 +60,9 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
-    networks: [private-db]
+    networks: [restaurant-profile-private-db]
 
-  test:
+  restaurant-profile-test:
     profiles: [test]
     user: "${LOCAL_UID:-1000}:${LOCAL_GID:-1000}"
     build:
@@ -82,10 +82,11 @@ services:
 
 volumes:
   restaurant_profile_pg_data:
+    name: restaurant-profile_restaurant_profile_pg_data
 
 networks:
   microservices:
     external: true
     name: microservices
-  private-db:
+  restaurant-profile-private-db:
     internal: true
