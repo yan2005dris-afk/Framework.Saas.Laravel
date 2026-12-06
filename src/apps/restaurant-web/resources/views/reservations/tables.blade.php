@@ -1,5 +1,6 @@
 @section('page-title', 'Tables')
 <x-app-layout>
+    @php($firstInvalidField = collect(['code', 'capacity'])->first(fn ($field) => $errors->has($field)))
     <section class="management-page reservation-management-page">
         <div class="operations-intro">
             <div><p class="eyebrow">WORKSPACE · FLOOR PLAN</p><h1>Tables<span>.</span></h1><p>Add the tables guests can request for a reservation.</p></div>
@@ -26,8 +27,8 @@
                 <p class="eyebrow">FLOOR PLAN</p><h2 id="add-table-title">Add a table</h2><p class="add-product-intro">Use a short label your team recognizes. Capacity sets the largest party it can serve.</p>
                 <form method="POST" action="{{ route('reservations.tables.store') }}" class="management-form">
                     @csrf
-                    <label class="form-field" for="table-code"><span>Table label</span><input id="table-code" name="code" maxlength="30" autocomplete="off" value="{{ old('code') }}" required @if ($errors->has('code')) aria-invalid="true" aria-describedby="table-code-error" @endif><x-input-error :messages="$errors->get('code')" id="table-code-error" role="alert" /></label>
-                    <label class="form-field" for="table-capacity"><span>Seats</span><input id="table-capacity" type="number" name="capacity" min="1" max="30" value="{{ old('capacity', 2) }}" required @if ($errors->has('capacity')) aria-invalid="true" aria-describedby="table-capacity-error" @endif><x-input-error :messages="$errors->get('capacity')" id="table-capacity-error" role="alert" /></label>
+                    <label class="form-field" for="table-code"><span>Table label</span><input id="table-code" name="code" maxlength="30" autocomplete="off" value="{{ old('code') }}" required @if ($errors->has('code')) aria-invalid="true" aria-describedby="table-code-error" @endif @if ($firstInvalidField === 'code') autofocus @endif><x-input-error :messages="$errors->get('code')" id="table-code-error" /></label>
+                    <label class="form-field" for="table-capacity"><span>Seats</span><input id="table-capacity" type="number" name="capacity" min="1" max="30" value="{{ old('capacity', 2) }}" required @if ($errors->has('capacity')) aria-invalid="true" aria-describedby="table-capacity-error" @endif @if ($firstInvalidField === 'capacity') autofocus @endif><x-input-error :messages="$errors->get('capacity')" id="table-capacity-error" /></label>
                     <button type="submit" class="checkout-submit">Add table <span aria-hidden="true">→</span></button>
                 </form>
             </aside>

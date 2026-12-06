@@ -14,7 +14,7 @@ class ReservationWorkflow
             $locked = Reservation::query()->whereKey($reservation->id)->lockForUpdate()->firstOrFail();
             if (! in_array($nextStatus, $locked->nextStatuses(), true)) {
                 throw ValidationException::withMessages([
-                    'status' => __('This reservation cannot move from :current to :next.', [
+                    'status' => __('This reservation cannot move from :current to :next. Refresh the page to review available actions.', [
                         'current' => $locked->status,
                         'next' => $nextStatus,
                     ]),

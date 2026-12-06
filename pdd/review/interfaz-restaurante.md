@@ -1,6 +1,6 @@
 # Plan: Rediseño de interfaz y dominio de restaurante
 
-Status: progress
+Status: review
 
 ## 1. Descripción y alcance
 
@@ -90,3 +90,7 @@ Usar únicamente PostgreSQL efímero o una copia desechable para aplicar las mig
 - `src/apps/restaurant-web/resources/css/app.css`, `src/apps/restaurant-web/resources/js/**`, `src/apps/restaurant-web/vite.config.js` solo si la dirección visual lo requiere
 - `PRODUCT.md`, `DESIGN.md`, `.impeccable/surfaces/**` y documentos `docs/product/**`/`docs/architecture/**` en sus work units
 - `pdd/tasks/interfaz-restaurante.md`, `pdd/plan/interfaz-restaurante.md` y evidencia de `pdd/progress/` tras aprobación
+
+## T5 — Implementación y verificación
+
+La pantalla autenticada de reservas muestra tarjetas en móvil y mantiene la tabla en escritorio. Los cambios de estado inválidos ofrecen recuperación; errores y foco se conectan a los campos correspondientes en solicitud pública y alta de mesas. Verificación: suite completa con SQLite efímera (48 passed, 1 skipped, 232 assertions), compilación Vite y captura de navegador a 320 px sin desbordamiento; captura de escritorio revisada. La vista equivalente a 200 % se comprobó con viewport reducido a 720 px, no con el control de zoom real del navegador.
