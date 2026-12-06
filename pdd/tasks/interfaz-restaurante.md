@@ -27,7 +27,7 @@ El cambio se ejecutará en work units apiladas desde `develop`, con aprobación 
 - [x] T3b: Rediseñar la landing de tenant, catálogo público y formularios auth.
 - [x] T4a: Rediseñar checkout, tableros, lista y detalle de pedidos.
 - [x] T4b: Rediseñar administración de productos y personal.
-- [ ] T5: Integrar las pantallas de reservas con el backend de reservas ya disponible y cerrar accesibilidad/responsive.
+- [x] T5: Integrar las pantallas de reservas con el backend de reservas ya disponible y cerrar accesibilidad/responsive.
 
 ## Log
 
@@ -48,4 +48,4 @@ El cambio se ejecutará en work units apiladas desde `develop`, con aprobación 
 - L15: PR #14 contiene T3b: portada central/tenant, catálogo/checkout y acceso/registro, con 341 líneas modificadas y `git diff --check` limpio. T4a actualiza vistas de creación, lista, detalle y tableros de pedidos sin cambiar rutas ni reglas del servidor.
 - L16: T4a conserva los contratos, roles, filtros, cambios de estado y precios de servidor; el diff de pedidos quedó en 224 líneas modificadas y `git diff --check` limpio.
 - L17: T4b actualiza catálogo/productos y equipo conservando formularios, campos y permisos existentes; estados vacíos y formularios se adaptan a móvil. El diff queda en 136 líneas modificadas y `git diff --check` limpio.
-- L18: No hay modelos, rutas, migraciones ni vistas de reservas en la base actual de T4b; T5 queda pendiente de integrar el backend para no publicar navegación rota ni simular disponibilidad.
+- L18: El backend de reservas ya está integrado en `develop`; T5 completó la integración de pantallas y el cierre responsive/accesible.

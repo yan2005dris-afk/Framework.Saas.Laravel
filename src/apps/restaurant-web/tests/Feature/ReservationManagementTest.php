@@ -22,7 +22,8 @@ class ReservationManagementTest extends TestCase
         $this->actingAs($owner)->get('http://acme.localhost/reservations/manage')
             ->assertOk()
             ->assertSee('Guest Customer')
-            ->assertSee('Only Table');
+            ->assertSee('Only Table')
+            ->assertSee('reservation-mobile-list', false);
 
         $this->actingAs($owner)->patch("http://acme.localhost/reservations/{$reservation->id}/status", [
             'status' => Reservation::STATUS_CONFIRMED,
@@ -34,10 +35,13 @@ class ReservationManagementTest extends TestCase
         ])->assertRedirect(route('reservations.index'));
         $this->assertDatabaseHas('reservations', ['id' => $reservation->id, 'status' => Reservation::STATUS_COMPLETED]);
 
-        $this->from('http://acme.localhost/reservations/manage')
+        $this->followingRedirects()->from('http://acme.localhost/reservations/manage')
             ->patch("http://acme.localhost/reservations/{$reservation->id}/status", [
                 'status' => Reservation::STATUS_CANCELLED,
-            ])->assertSessionHasErrors('status');
+            ])
+            ->assertOk()
+            ->assertSee('role="alert"', false)
+            ->assertSee('Refresh the page to review available actions.');
         $this->assertDatabaseHas('reservations', ['id' => $reservation->id, 'status' => Reservation::STATUS_COMPLETED]);
     }
 
