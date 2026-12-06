@@ -45,7 +45,9 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
-    networks: [microservices]
+    networks:
+      microservices:
+        aliases: [restaurant-profile-web]
 
   restaurant-profile-db:
     image: postgres:17-alpine
