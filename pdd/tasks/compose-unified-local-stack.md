@@ -10,11 +10,11 @@ Definir un arranque local unificado desde la raíz del repositorio para Laravel,
 
 ## Specs
 
-S1. Arranque completo opcional: desde la raíz, ofrecer `scripts/dev/up-platform.sh` para arrancar la app Laravel, Kafka y los microservicios ejecutables que ya existen, conservando también el arranque simple de la app.
+S1. Arranque completo por defecto: después del bootstrap local de una sola vez, `docker compose up --build -d` desde la raíz debe iniciar la app Laravel, Kafka y los microservicios ejecutables existentes.
 
 S2. Servicios incluidos: Identity, Restaurant Profile, Catalog, Inventory y Ordering, cada uno con su PostgreSQL aislado. Kitchen, Delivery, Accounting y Notifications no se representarán como contenedores vacíos; quedan fuera hasta tener implementación ejecutable.
 
-S3. Dependencias locales: crear o reutilizar la red compartida, generar los certificados mTLS de desarrollo que Identity necesita y documentar las variables requeridas sin versionar secretos ni claves privadas.
+S3. Dependencias locales: un bootstrap previo al primer arranque debe crear credenciales aleatorias únicas por servicio, certificados mTLS de desarrollo para Identity y la red compartida, sin versionar secretos ni claves privadas.
 
 S4. Persistencia y puertos: conservar los volúmenes de cada base y los puertos actuales; no borrar ni resetear datos al subir o bajar el stack.
 
@@ -22,8 +22,8 @@ S5. Verificación: validar la configuración completa, estado saludable, endpoin
 
 ## Tasks
 
-- [x] T1: Agregar un lanzador local que invoque los Compose independientes en orden, sin duplicar sus definiciones.
-- [x] T2: Automatizar prerrequisitos locales seguros (red y certificados efímeros) y generar credenciales únicas de desarrollo por servicio en un archivo ignorado.
+- [ ] T1: Incluir desde el Compose raíz los servicios existentes con nombres, redes y dependencias sin colisiones; `dc up --build -d` debe arrancarlos todos.
+- [ ] T2: Preparar bootstrap local seguro que cree env files privados, certificados mTLS y red compartida antes del primer `dc up`.
 - [ ] T3: Documentar comandos de subida, migraciones, estado/logs y apagado que preserven volúmenes.
 - [ ] T4: Validar config, healthchecks y regresión del Compose Laravel básico.
 

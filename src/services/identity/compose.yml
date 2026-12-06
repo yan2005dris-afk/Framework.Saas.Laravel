@@ -1,5 +1,5 @@
 services:
-  app:
+  identity-app:
     build:
       context: .
       target: runtime
@@ -36,9 +36,9 @@ services:
       interval: 10s
       timeout: 5s
       retries: 3
-    networks: [app-fpm, private-db]
+    networks: [identity-app-fpm, identity-private-db]
 
-  web:
+  identity-web:
     build:
       context: .
       dockerfile: Dockerfile.nginx
@@ -49,14 +49,14 @@ services:
       - ${IDENTITY_MTLS_KEYS_DIR:-./docker/mtls}/server/server-key.pem:/run/secrets/identity-mtls/server-key.pem:ro
       - ${IDENTITY_MTLS_KEYS_DIR:-./docker/mtls}/bff-ca/bff-ca.pem:/run/secrets/identity-mtls/bff-ca.pem:ro
     depends_on:
-      app:
+      identity-app:
         condition: service_healthy
     healthcheck:
       test: ["CMD-SHELL", "wget -q --spider --no-check-certificate https://127.0.0.1/up"]
       interval: 10s
       timeout: 5s
       retries: 5
-    networks: [microservices, app-fpm]
+    networks: [microservices, identity-app-fpm]
 
   identity-db:
     image: postgres:17-alpine
@@ -71,9 +71,9 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
-    networks: [private-db]
+    networks: [identity-private-db]
 
-  test:
+  identity-test:
     profiles: [test]
     user: "${LOCAL_UID:-1000}:${LOCAL_GID:-1000}"
     build:
@@ -104,12 +104,13 @@ services:
 
 volumes:
   identity_pg_data:
+    name: identity_identity_pg_data
 
 networks:
   microservices:
     external: true
     name: ${MICROSERVICES_NETWORK:-microservices}
-  app-fpm:
+  identity-app-fpm:
     internal: true
-  private-db:
+  identity-private-db:
     internal: true

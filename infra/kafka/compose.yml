@@ -34,6 +34,7 @@ services:
 
 volumes:
   kafka-data:
+    name: kafka_kafka-data
 
 networks:
   microservices:

@@ -1,3 +1,22 @@
+include:
+  - path: infra/kafka/compose.yml
+    project_directory: infra/kafka
+  - path: src/services/identity/compose.yml
+    project_directory: src/services/identity
+    env_file: ${PWD}/.env.platform/identity.env
+  - path: src/services/restaurant-profile/compose.yml
+    project_directory: src/services/restaurant-profile
+    env_file: ${PWD}/.env.platform/restaurant-profile.env
+  - path: src/services/catalog/compose.yml
+    project_directory: src/services/catalog
+    env_file: ${PWD}/.env.platform/catalog.env
+  - path: src/services/inventory/compose.yml
+    project_directory: src/services/inventory
+    env_file: ${PWD}/.env.platform/inventory.env
+  - path: src/services/ordering/compose.yml
+    project_directory: src/services/ordering
+    env_file: ${PWD}/.env.platform/ordering.env
+
 services:
   app:
     build:
@@ -51,7 +70,7 @@ services:
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: [ "CMD-SHELL", "pg_isready -U saas -d saas_demo" ]
+      test: ["CMD-SHELL", "pg_isready -U saas -d saas_demo"]
       interval: 5s
       timeout: 5s
       retries: 10
