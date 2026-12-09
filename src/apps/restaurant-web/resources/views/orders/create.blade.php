@@ -1,7 +1,7 @@
 @section('page-title', 'New order')
 <x-app-layout>
     <section class="order-create-page" x-data="{ items: [{ productId: '', quantity: 1 }] }">
-        <a class="back-link" href="{{ route('orders.index') }}"><span aria-hidden="true">←</span> All orders</a>
+        <a class="back-link" href="{{ route('orders.index') }}" wire:navigate><span aria-hidden="true">←</span> All orders</a>
         <div class="operations-intro create-intro"><div><p class="eyebrow">THE PASS · NEW TICKET</p><h1>Start an order<span>.</span></h1><p>Add a customer and the items they asked for. Prices and stock are confirmed on save.</p></div></div>
         @if ($errors->any())<div class="operation-alert operation-error" role="alert">{{ $errors->first() }}</div>@endif
         <form method="POST" action="{{ route('orders.store') }}" class="order-form-card">
@@ -63,7 +63,7 @@
                     <button type="button" class="add-order-item" @click="if (items.length < 50) items.push({ productId: '', quantity: 1 })"><span>＋</span> Add another item</button>
                 </div>
             </section>
-            <div class="order-form-footer"><p><span aria-hidden="true">✳</span> Inventory is reserved when this order is created.</p><div><a href="{{ route('orders.index') }}" class="form-cancel-link">Cancel</a><button class="checkout-submit form-save-button" type="submit">Create order <span aria-hidden="true">→</span></button></div></div>
+            <div class="order-form-footer"><p><span aria-hidden="true">✳</span> Inventory is reserved when this order is created.</p><div><a href="{{ route('orders.index') }}" class="form-cancel-link" wire:navigate>Cancel</a><button class="checkout-submit form-save-button" type="submit">Create order <span aria-hidden="true">→</span></button></div></div>
         </form>
     </section>
 </x-app-layout>

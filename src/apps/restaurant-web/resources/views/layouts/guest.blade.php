@@ -18,7 +18,7 @@
     @if ($isGuestAuth)
         <main class="auth-shell">
             <aside class="auth-story">
-                <a class="guest-brand" href="{{ url('/') }}"><span class="brand-mark"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M8 4v8M12 4v8M16 4v8M12 12v16M23 4v24M23 4c4 3 5 8 0 11"/></svg></span><span>{{ config('app.name', 'Restaurant OS') }}</span></a>
+                <a class="guest-brand" href="{{ url('/') }}" wire:navigate><span class="brand-mark"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M8 4v8M12 4v8M16 4v8M12 12v16M23 4v24M23 4c4 3 5 8 0 11"/></svg></span><span>{{ config('app.name', 'Restaurant OS') }}</span></a>
                 <div class="story-copy">
                     <p class="eyebrow">{{ $isRegister ? 'A better way to run service' : 'Welcome back' }}</p>
                     <h1>{{ $isRegister ? 'Make room for the good stuff.' : 'Your restaurant, in rhythm.' }}</h1>
@@ -28,7 +28,7 @@
                 <span class="story-caption">TOOLS FOR THE PEOPLE BEHIND THE PASS</span>
             </aside>
             <section class="auth-form-panel">
-                <div class="auth-mobile-brand"><a class="guest-brand" href="{{ url('/') }}"><span class="brand-mark"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M8 4v8M12 4v8M16 4v8M12 12v16M23 4v24M23 4c4 3 5 8 0 11"/></svg></span><span>{{ config('app.name', 'Restaurant OS') }}</span></a></div>
+                <div class="auth-mobile-brand"><a class="guest-brand" href="{{ url('/') }}" wire:navigate><span class="brand-mark"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M8 4v8M12 4v8M16 4v8M12 12v16M23 4v24M23 4c4 3 5 8 0 11"/></svg></span><span>{{ config('app.name', 'Restaurant OS') }}</span></a></div>
                 <div class="auth-form-content">
                     <p class="eyebrow">{{ $isRegister ? 'GET STARTED' : 'YOUR WORKSPACE' }}</p>
                     <h2>{{ $isRegister ? 'Create your restaurant' : 'Sign in to your account' }}</h2>
@@ -40,15 +40,15 @@
         </main>
     @else
         <header class="guest-topbar">
-            <a class="guest-brand" href="{{ url('/') }}"><span class="brand-mark"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M8 4v8M12 4v8M16 4v8M12 12v16M23 4v24M23 4c4 3 5 8 0 11"/></svg></span><span>{{ $isMenu ? $tenant->name : config('app.name', 'Restaurant OS') }}</span></a>
+            <a class="guest-brand" href="{{ url('/') }}" wire:navigate><span class="brand-mark"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M8 4v8M12 4v8M16 4v8M12 12v16M23 4v24M23 4c4 3 5 8 0 11"/></svg></span><span>{{ $isMenu ? $tenant->name : config('app.name', 'Restaurant OS') }}</span></a>
             <div class="guest-top-actions">
                 @if ($isMenu)
                     <span class="menu-open-note"><span></span> Order online</span>
                 @else
                     @auth
-                        <a href="{{ route('dashboard') }}" class="guest-top-link">Workspace <span aria-hidden="true">↗</span></a>
+                        <a href="{{ route('dashboard') }}" class="guest-top-link" wire:navigate>Workspace <span aria-hidden="true">↗</span></a>
                     @else
-                        <a href="{{ route('login') }}" class="guest-top-link">Team sign in <span aria-hidden="true">↗</span></a>
+                        <a href="{{ route('login') }}" class="guest-top-link" wire:navigate>Team sign in <span aria-hidden="true">↗</span></a>
                     @endauth
                 @endif
             </div>

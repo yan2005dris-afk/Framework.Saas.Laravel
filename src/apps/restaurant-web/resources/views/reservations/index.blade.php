@@ -3,7 +3,7 @@
     <section class="orders-page reservation-management-page">
         <div class="operations-intro">
             <div><p class="eyebrow">THE PASS · GUEST BOOKINGS</p><h1>Reservations<span>.</span></h1><p>Review guest requests and keep the dining room in sync.</p></div>
-            @can('viewAny', \App\Models\DiningTable::class)<a href="{{ route('reservations.tables') }}" class="button-primary">Manage tables <span aria-hidden="true">→</span></a>@endcan
+            @can('viewAny', \App\Models\DiningTable::class)<a href="{{ route('reservations.tables') }}" class="button-primary" wire:navigate>Manage tables <span aria-hidden="true">→</span></a>@endcan
         </div>
 
         @if (session('status'))<div class="operation-alert operation-success" role="status">{{ session('status') }}</div>@endif
