@@ -82,6 +82,27 @@
             <circle cx="19" cy="12" r="1" fill="currentColor" stroke="none" />
             @break
 
+        @case('plus')
+            <path d="M12 5v14M5 12h14" />
+            @break
+
+        @case('arrow-right')
+            <path d="M5 12h14M13 6l6 6-6 6" />
+            @break
+
+        @case('arrow-up-right')
+            <path d="M7 17 17 7M8 7h9v9" />
+            @break
+
+        @case('clock')
+            <circle cx="12" cy="12" r="9" />
+            <path d="M12 7v5l3 2" />
+            @break
+
+        @case('check')
+            <path d="m5 12 5 5L20 7" />
+            @break
+
         @case('utensils')
             <path d="M7 2v20M4 2v5a3 3 0 0 0 6 0V2" />
             <path d="M17 2c2 2 3 5 3 8s-1 4-3 4v8" />
