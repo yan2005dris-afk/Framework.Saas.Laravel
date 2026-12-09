@@ -392,3 +392,129 @@ button {
     border-color: #344054;
     color: #f9fafb;
 }
+
+/* ------------------------------------------------------------------
+   Escala tipográfica legible (auditoría A2, M4, M8, M9).
+   Sube el suelo de 7-10px a 10-14px y unifica pantallas hermanas.
+------------------------------------------------------------------ */
+
+/* Base editorial */
+.eyebrow { font-size: 10px; }
+.panel-heading .eyebrow,
+.management-list-heading .eyebrow { font-size: 10px; }
+.text-link { font-size: 12px; }
+.result-count { font-size: 11px; }
+.operation-alert { font-size: 12px; }
+
+/* Tablas y estados */
+.orders-table th { font-size: 11px; }
+.orders-table td { font-size: 13px; }
+.status-pill { min-height: 24px; font-size: 11px; }
+.customer-contact { font-size: 11px; }
+.order-time { font-size: 12px; }
+
+/* Toolbar y filtros */
+.order-view-link { font-size: 12px; }
+.order-filters select,
+.order-filters input { font-size: 12px; }
+.filter-submit { font-size: 12px; }
+
+/* Formularios */
+.form-field > span:not(.sr-only) { font-size: 11px; }
+.form-field select,
+.form-field input { font-size: 14px; }
+.form-field small { font-size: 11px; }
+.form-step { font-size: 11px; }
+.form-section-heading h2 { font-size: 14px; }
+.form-section-heading p { font-size: 11px; }
+.back-link { font-size: 12px; }
+
+/* Detalle del pedido */
+.detail-items-head { font-size: 10px; }
+.detail-item-row { font-size: 12px; }
+.detail-card-heading h2,
+.customer-detail-card h2 { font-size: 15px; }
+.customer-detail-lines a { font-size: 11px; }
+
+/* Tablero caja/cocina */
+.board-summary { font-size: 11px; }
+.lane-heading h2 { font-size: 12px; }
+.lane-count { font-size: 10px; }
+.lane-heading p { font-size: 10px; }
+.ticket-number { font-size: 12px; }
+.ticket-card-top time { font-size: 10px; }
+.ticket-card h3 { font-size: 13px; }
+.ticket-items li { font-size: 10px; }
+.ticket-card-bottom strong { font-size: 12px; }
+.ticket-card-bottom a { font-size: 10px; }
+.ticket-action-button { font-size: 11px; }
+.lane-empty p { font-size: 10px; }
+
+/* Productos y equipo */
+.management-list-heading h2 { font-size: 15px; }
+.product-editor-top strong { font-size: 12px; }
+.catalog-state { font-size: 10px; }
+.product-editor-main > p { font-size: 11px; }
+.product-inline-fields > label > span { font-size: 10px; }
+.product-inline-fields input { font-size: 12px; }
+.price-input { font-size: 12px; }
+.price-input input { font-size: 12px; }
+.product-inline-fields .price-input { min-height: 30px; }
+.catalog-toggle { font-size: 10px; }
+.small-save-button { font-size: 10px; }
+.add-product-intro { font-size: 11px; }
+.management-form .form-field > span { font-size: 11px; }
+.management-form input:not([type=checkbox]),
+.management-form select,
+.management-form textarea { font-size: 14px; }
+.new-product-active strong { font-size: 10px; }
+.new-product-active small { font-size: 9px; }
+.management-empty h3 { font-size: 14px; }
+.management-empty p { font-size: 11px; }
+.staff-member-info strong { font-size: 13px; }
+.staff-member-info a { font-size: 11px; }
+.staff-role-badge { font-size: 10px; }
+.staff-permissions-note { font-size: 11px; }
+
+/* Menú público y checkout */
+.menu-heading > div > p:last-child { font-size: 13px; }
+.menu-section-heading h2 { font-size: 15px; }
+.menu-section-heading > span { font-size: 11px; }
+.product-index { font-size: 10px; }
+.public-product-info h3 { font-size: 13px; }
+.public-product-info p { font-size: 11px; }
+.public-product-price { font-size: 12px; }
+.checkout-field > span { font-size: 10px; }
+.checkout-field select,
+.checkout-field input { font-size: 13px; }
+.checkout-submit { font-size: 13px; }
+.checkout-hint,
+.checkout-server-note { font-size: 10px; }
+.add-order-item { font-size: 11px; }
+
+/* Auth */
+.auth-intro { font-size: 13px; }
+.auth-field label { font-size: 11px; }
+.auth-field input:not([type=checkbox]) { font-size: 14px; }
+.auth-checkbox,
+.auth-subtle-link { font-size: 12px; }
+.auth-submit { font-size: 14px; }
+.auth-switch { font-size: 12px; }
+
+/* Reserva pública: sin doble inset */
+.reservation-page { width: 100%; max-width: 760px; margin-block: 32px; }
+.reservation-intro > p:last-child { font-size: 14px; }
+
+/* En móvil, 16px evita el zoom automático de iOS al enfocar */
+@media (max-width: 700px) {
+    .form-field select,
+    .form-field input,
+    .management-form input:not([type=checkbox]),
+    .management-form select,
+    .management-form textarea,
+    .order-filters select,
+    .order-filters input,
+    .checkout-field select,
+    .checkout-field input,
+    .auth-field input:not([type=checkbox]) { font-size: 16px; }
+}
