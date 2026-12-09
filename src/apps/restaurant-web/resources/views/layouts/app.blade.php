@@ -111,7 +111,7 @@
         @include('layouts.backdrop')
         @include('layouts.sidebar')
 
-        <div class="min-w-0 flex-1 transition-all duration-300 ease-in-out ltr:lg:ml-[90px] [.sidebar-expanded_&]:ltr:lg:ml-[290px]">
+        <div class="min-w-0 flex-1 transition-all duration-300 ease-in-out ltr:lg:ml-[80px] [.sidebar-expanded_&]:ltr:lg:ml-[260px]">
             @include('layouts.app-header')
 
             <main class="mx-auto max-w-(--breakpoint-2xl) p-4 md:p-6">

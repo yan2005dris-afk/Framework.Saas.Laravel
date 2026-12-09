@@ -18,46 +18,46 @@
 @endphp
 
 <header class="sticky top-0 z-40 flex w-full border-b border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900">
-    <div class="flex grow flex-col items-center justify-between lg:flex-row lg:px-6">
+    <div class="flex grow flex-col items-center justify-between lg:flex-row lg:px-4">
         <!-- Izquierda -->
-        <div class="flex w-full items-center justify-between gap-2 border-b border-gray-200 px-3 py-3 sm:gap-4 lg:justify-normal lg:border-b-0 lg:px-0 lg:py-4 dark:border-gray-800">
+        <div class="flex w-full items-center justify-between gap-2 border-b border-gray-200 px-3 py-2 sm:gap-4 lg:justify-normal lg:border-b-0 lg:px-0 lg:py-2.5 dark:border-gray-800">
             <button type="button" @click.stop="$store.sidebar.toggleExpanded()"
-                class="hidden size-10 items-center justify-center rounded-lg border border-gray-200 text-gray-500 transition hover:bg-gray-50 lg:inline-flex dark:border-gray-800 dark:text-gray-400 dark:hover:bg-white/5"
+                class="hidden size-9 items-center justify-center rounded-lg border border-gray-200 text-gray-500 transition hover:bg-gray-50 lg:inline-flex dark:border-gray-800 dark:text-gray-400 dark:hover:bg-white/5"
                 aria-label="Alternar menú lateral">
-                <x-icon name="menu" class="size-5" />
+                <x-icon name="menu" class="size-4.5" />
             </button>
 
             <button type="button" @click.stop="$store.sidebar.toggleMobileOpen()"
-                class="inline-flex size-10 items-center justify-center rounded-lg border border-gray-200 text-gray-500 transition hover:bg-gray-50 lg:hidden dark:border-gray-800 dark:text-gray-400 dark:hover:bg-white/5"
+                class="inline-flex size-9 items-center justify-center rounded-lg border border-gray-200 text-gray-500 transition hover:bg-gray-50 lg:hidden dark:border-gray-800 dark:text-gray-400 dark:hover:bg-white/5"
                 aria-label="Abrir menú">
-                <x-icon name="menu" class="size-5" />
+                <x-icon name="menu" class="size-4.5" />
             </button>
 
             <div class="min-w-0 flex-1 lg:flex-none">
-                <span class="text-[11px] text-gray-500 dark:text-gray-400">{{ $user->tenant?->name ?? 'Restaurant' }}</span>
+                <span class="text-[10px] text-gray-500 dark:text-gray-400">{{ $user->tenant?->name ?? 'Restaurant' }}</span>
                 <span class="mx-1 text-gray-300 dark:text-gray-700">/</span>
                 <span class="text-[11px] font-semibold text-gray-800 dark:text-white/90">{{ $currentPage }}</span>
             </div>
         </div>
 
         <!-- Derecha -->
-        <div class="flex items-center justify-between gap-4 px-5 py-4 lg:justify-end lg:px-0">
+        <div class="flex items-center justify-between gap-3 px-4 py-2.5 lg:justify-end lg:px-0">
             <button type="button" @click="$store.theme.toggle()"
-                class="inline-flex size-10 items-center justify-center rounded-lg border border-gray-200 text-gray-500 transition hover:bg-gray-50 dark:border-gray-800 dark:text-gray-400 dark:hover:bg-white/5"
+                class="inline-flex size-9 items-center justify-center rounded-lg border border-gray-200 text-gray-500 transition hover:bg-gray-50 dark:border-gray-800 dark:text-gray-400 dark:hover:bg-white/5"
                 aria-label="Cambiar tema">
-                <x-icon name="sun" x-show="$store.theme.resolvedTheme === 'dark'" />
-                <x-icon name="moon" x-show="$store.theme.resolvedTheme !== 'dark'" />
+                <x-icon name="sun" class="size-4.5" x-show="$store.theme.resolvedTheme === 'dark'" />
+                <x-icon name="moon" class="size-4.5" x-show="$store.theme.resolvedTheme !== 'dark'" />
             </button>
 
             <div class="relative" x-data="{ open: false }" @click.outside="open = false">
                 <button type="button" @click="open = ! open"
-                    class="flex items-center gap-3 rounded-lg p-1.5 text-left transition hover:bg-gray-50 dark:hover:bg-white/5">
-                    <span class="grid size-9 place-items-center rounded-full bg-brand-50 text-sm font-semibold text-brand-600 dark:bg-brand-500/12 dark:text-brand-400">
+                    class="flex items-center gap-2.5 rounded-lg p-1 text-left transition hover:bg-gray-50 dark:hover:bg-white/5">
+                    <span class="grid size-8 place-items-center rounded-full bg-brand-50 text-[13px] font-semibold text-brand-600 dark:bg-brand-500/12 dark:text-brand-400">
                         {{ mb_substr($user->name, 0, 1) }}
                     </span>
                     <span class="hidden sm:block">
-                        <span class="block text-sm font-medium text-gray-800 dark:text-white/90">{{ $user->name }}</span>
-                        <span class="block text-xs text-gray-500 capitalize dark:text-gray-400">{{ $user->role }}</span>
+                        <span class="block text-[13px] font-medium text-gray-800 dark:text-white/90">{{ $user->name }}</span>
+                        <span class="block text-[11px] text-gray-500 capitalize dark:text-gray-400">{{ $user->role }}</span>
                     </span>
                     <x-icon name="chevron-down" class="size-4 text-gray-400 transition-transform duration-200"
                         x-bind:class="{ 'rotate-180': open }" />
