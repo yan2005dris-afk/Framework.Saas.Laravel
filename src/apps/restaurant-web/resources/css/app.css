@@ -156,6 +156,87 @@
 .reservation-mobile-list .reservation-status-form select { min-width: 0; flex: 1; font-size: 16px; }
 .reservation-mobile-list .reservation-status-form button { flex: 0 0 auto; min-width: 72px; min-height: 44px; }
 .reservation-closed { margin: 10px 0 0; color: var(--muted); font-size: 13px; }
+
+/* ------------------------------------------------------------------
+   TailAdmin shell (Fase 1): tokens, dark mode y utilidades de menú.
+   Inspirado en TailAdmin Laravel (MIT).
+------------------------------------------------------------------ */
+
+@custom-variant dark (&:is(.dark *));
+
+@theme {
+    --font-outfit: 'Outfit', ui-sans-serif, system-ui, sans-serif;
+
+    --breakpoint-2xsm: 375px;
+    --breakpoint-xsm: 425px;
+    --breakpoint-3xl: 2000px;
+
+    --text-theme-xl: 20px;
+    --text-theme-xl--line-height: 30px;
+    --text-theme-sm: 14px;
+    --text-theme-sm--line-height: 20px;
+    --text-theme-xs: 12px;
+    --text-theme-xs--line-height: 18px;
+
+    --color-brand-25: #f2f7ff;
+    --color-brand-50: #ecf3ff;
+    --color-brand-100: #dde9ff;
+    --color-brand-200: #c2d6ff;
+    --color-brand-300: #9cb9ff;
+    --color-brand-400: #7592ff;
+    --color-brand-500: #465fff;
+    --color-brand-600: #3641f5;
+    --color-brand-700: #2a31d8;
+    --color-brand-800: #252dae;
+    --color-brand-900: #262e89;
+    --color-brand-950: #161950;
+
+    --shadow-theme-xs: 0px 1px 2px 0px rgb(16 24 40 / 0.05);
+    --shadow-theme-sm: 0px 1px 3px 0px rgb(16 24 40 / 0.1), 0px 1px 2px 0px rgb(16 24 40 / 0.06);
+    --shadow-theme-md: 0px 4px 8px -2px rgb(16 24 40 / 0.1), 0px 2px 4px -2px rgb(16 24 40 / 0.06);
+    --shadow-theme-lg: 0px 12px 16px -4px rgb(16 24 40 / 0.08), 0px 4px 6px -2px rgb(16 24 40 / 0.03);
+}
+
+@utility no-scrollbar {
+    scrollbar-width: none;
+
+    &::-webkit-scrollbar {
+        display: none;
+    }
+}
+
+@utility menu-item {
+    @apply relative flex w-full items-center gap-3 rounded-lg px-3 py-2 text-theme-sm font-medium;
+}
+
+@utility menu-item-active {
+    @apply bg-brand-50 text-brand-500 dark:bg-brand-500/12 dark:text-brand-400;
+}
+
+@utility menu-item-inactive {
+    @apply text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-white/5;
+}
+
+@utility menu-item-icon-active {
+    @apply text-brand-500 dark:text-brand-400;
+}
+
+@utility menu-item-icon-inactive {
+    @apply text-gray-500 dark:text-gray-400;
+}
+
+@utility menu-dropdown-item {
+    @apply relative flex items-center gap-3 rounded-lg px-3 py-2.5 text-theme-sm font-medium;
+}
+
+@utility menu-dropdown-item-active {
+    @apply bg-brand-50 text-brand-500 dark:bg-brand-500/12 dark:text-brand-400;
+}
+
+@utility menu-dropdown-item-inactive {
+    @apply text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-white/5;
+}
+
 .reservation-page :focus-visible,.reservation-management-page :focus-visible { outline-color: var(--ink); }
 @media (max-width: 1000px) { .reservation-desktop-list { display: none; }.reservation-mobile-list { display: grid; } }
 @media (max-width: 700px) { .reservation-page { width: min(100% - 28px, 600px); margin-block: 28px; }.reservation-fields { grid-template-columns: 1fr; }.reservation-request .reservation-submit,.reservation-submit { width: 100%; }.reservation-management-layout { grid-template-columns: 1fr; }.reservation-management-page .operations-intro { align-items: stretch; }.reservation-management-page .operations-intro .button-primary { width: 100%; } }

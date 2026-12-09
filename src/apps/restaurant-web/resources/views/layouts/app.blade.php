@@ -1,52 +1,134 @@
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="h-full">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
+
     <title>{{ config('app.name', 'Restaurant OS') }}</title>
+
     <link rel="preconnect" href="https://fonts.bunny.net">
-    <link href="https://fonts.bunny.net/css?family=dm-sans:400,500,600,700&display=swap" rel="stylesheet">
+    <link href="https://fonts.bunny.net/css?family=dm-sans:400,500,600,700&display=swap" rel="stylesheet" />
+
     @vite(['resources/css/app.css', 'resources/js/app.js'])
+
+    <style>[x-cloak] { display: none !important; }</style>
+
+    <script>
+        document.addEventListener('alpine:init', () => {
+            Alpine.store('theme', {
+                init() {
+                    const savedTheme = localStorage.getItem('theme');
+                    this.theme = savedTheme === 'dark' ? 'dark' : 'light';
+                    this.updateTheme();
+                },
+                theme: 'light',
+                resolvedTheme: 'light',
+                set(value) {
+                    value = value === 'dark' ? 'dark' : 'light';
+                    this.theme = value;
+                    localStorage.setItem('theme', value);
+                    this.updateTheme();
+                },
+                toggle() {
+                    this.set(this.resolvedTheme === 'dark' ? 'light' : 'dark');
+                },
+                updateTheme() {
+                    const html = document.documentElement;
+                    const isDark = this.theme === 'dark';
+                    html.classList.toggle('dark', isDark);
+                    this.resolvedTheme = isDark ? 'dark' : 'light';
+                    html.dataset.theme = this.resolvedTheme;
+                    html.style.colorScheme = this.resolvedTheme;
+                }
+            });
+
+            Alpine.store('sidebar', {
+                isExpanded: false,
+                isMobileOpen: false,
+                isHovered: false,
+
+                init() {
+                    const savedState = localStorage.getItem('sidebarExpanded');
+                    this.isExpanded = window.innerWidth >= 1280
+                        ? (savedState === null ? true : savedState === 'true')
+                        : false;
+                    this.isMobileOpen = false;
+
+                    window.addEventListener('resize', () => this.handleResize());
+                },
+
+                isVisible() {
+                    return this.isExpanded || this.isHovered || this.isMobileOpen;
+                },
+
+                handleResize() {
+                    if (window.innerWidth < 1280) {
+                        this.isMobileOpen = false;
+                    } else {
+                        const savedState = localStorage.getItem('sidebarExpanded');
+                        this.isExpanded = savedState === null ? true : savedState === 'true';
+                    }
+                },
+
+                toggleExpanded() {
+                    this.isExpanded = !this.isExpanded;
+                    this.isMobileOpen = false;
+
+                    if (window.innerWidth >= 1280) {
+                        localStorage.setItem('sidebarExpanded', this.isExpanded);
+                    }
+                },
+
+                toggleMobileOpen() {
+                    this.isMobileOpen = !this.isMobileOpen;
+                },
+
+                setMobileOpen(value) {
+                    this.isMobileOpen = value;
+                },
+
+                setHovered(value) {
+                    if (window.innerWidth >= 1280 && !this.isExpanded) {
+                        this.isHovered = value;
+                    }
+                }
+            });
+        });
+
+        // Aplica el tema guardado antes de renderizar para evitar parpadeo.
+        (function () {
+            const isDark = localStorage.getItem('theme') === 'dark';
+            document.documentElement.classList.toggle('dark', isDark);
+            document.documentElement.dataset.theme = isDark ? 'dark' : 'light';
+        })();
+    </script>
 </head>
-<body class="restaurant-app">
-    <div class="app-frame" x-data="{ sidebarOpen: false }">
-        <button class="sidebar-scrim" type="button" aria-label="Close navigation" x-show="sidebarOpen" @click="sidebarOpen = false" x-cloak></button>
-        @include('layouts.navigation')
 
-        <div class="app-main">
-            <header class="topbar">
-                <button class="mobile-menu-button" type="button" aria-label="Open navigation" @click="sidebarOpen = true">
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
-                </button>
-                @php
-                    $currentPage = trim($__env->yieldContent('page-title')) ?: (request()->routeIs('products.*') ? 'Menu & products' : (request()->routeIs('staff.*') ? 'Team' : (request()->routeIs('profile.*') ? 'Account settings' : 'Restaurant workspace')));
-                @endphp
-                <div class="topbar-context">
-                    <span class="topbar-eyebrow">{{ Auth::user()->tenant?->name ?? 'Restaurant' }}</span>
-                    <span class="topbar-divider">/</span>
-                    <span class="topbar-current">{{ $currentPage }}</span>
-                </div>
-                <div class="topbar-user">
-                    <span class="topbar-date">{{ now()->translatedFormat('D, d M') }}</span>
-                    <span class="avatar" aria-hidden="true">{{ mb_substr(Auth::user()->name, 0, 1) }}</span>
-                    <span class="user-name">{{ Auth::user()->name }}</span>
-                    <form method="POST" action="{{ route('logout') }}">
-                        @csrf
-                        <button class="logout-button" type="submit">{{ __('Log out') }}</button>
-                    </form>
-                </div>
-            </header>
+<body class="restaurant-app min-h-screen">
+    <div class="min-h-screen xl:flex sidebar-expanded" x-data
+        :class="{ 'sidebar-expanded': $store.sidebar.isExpanded || $store.sidebar.isHovered || $store.sidebar.isMobileOpen }">
+        @include('layouts.backdrop')
+        @include('layouts.sidebar')
 
-            <main class="page-content">
+        <div class="min-w-0 flex-1 transition-all duration-300 ease-in-out ltr:xl:ml-[90px] [.sidebar-expanded_&]:ltr:xl:ml-[290px]">
+            @include('layouts.app-header')
+
+            <main class="mx-auto max-w-(--breakpoint-2xl) p-4 md:p-6">
                 @isset($header)
-                    <div class="page-heading">{{ $header }}</div>
+                    <div class="mb-6">{{ $header }}</div>
                 @endisset
+
                 {{ $slot }}
             </main>
-            <footer class="app-footer"><span>Restaurant operations</span><span>{{ Auth::user()->tenant?->name }}</span></footer>
+
+            <footer class="flex items-center justify-between px-6 pt-2 pb-6 text-[10px] tracking-[0.08em] text-gray-400 uppercase">
+                <span>Restaurant operations</span>
+                <span>{{ Auth::user()?->tenant?->name }}</span>
+            </footer>
         </div>
     </div>
+
     @livewireScriptConfig
 </body>
 </html>
