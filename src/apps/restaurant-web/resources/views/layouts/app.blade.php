@@ -106,8 +106,8 @@
 </head>
 
 <body class="restaurant-app min-h-screen">
-    <div class="min-h-screen lg:flex sidebar-expanded" x-data
-        :class="{ 'sidebar-expanded': $store.sidebar.isExpanded || $store.sidebar.isHovered || $store.sidebar.isMobileOpen }">
+    <div class="min-h-screen lg:flex" x-data
+        :class="{ 'sidebar-expanded': $store.sidebar.isExpanded || $store.sidebar.isMobileOpen }">
         @include('layouts.backdrop')
         @include('layouts.sidebar')
 

@@ -93,12 +93,12 @@
                 </div>
             @else
                 <div class="max-w-full overflow-x-auto">
-                    <table class="w-full min-w-[560px] text-left">
+                    <table class="w-full min-w-0 text-left sm:min-w-[560px]">
                         <thead>
                             <tr class="border-b border-gray-100 dark:border-gray-800">
                                 <th scope="col" class="px-5 py-3 text-xs font-medium text-gray-500 uppercase sm:px-6">Pedido</th>
                                 <th scope="col" class="px-5 py-3 text-xs font-medium text-gray-500 uppercase">Cliente</th>
-                                <th scope="col" class="px-5 py-3 text-xs font-medium text-gray-500 uppercase">Hora</th>
+                                <th scope="col" class="hidden px-5 py-3 text-xs font-medium text-gray-500 uppercase sm:table-cell">Hora</th>
                                 <th scope="col" class="px-5 py-3 text-xs font-medium text-gray-500 uppercase">Estado</th>
                                 <th scope="col" class="px-5 py-3 sm:px-6"><span class="sr-only">Abrir pedido</span></th>
                             </tr>
@@ -118,7 +118,7 @@
                                         <a class="text-sm font-semibold text-gray-800 hover:text-brand-500 dark:text-white/90" href="{{ route('orders.show', $order) }}">#{{ $order->id }}</a>
                                     </td>
                                     <td class="px-5 py-3.5 text-sm font-medium text-gray-700 dark:text-gray-300">{{ $order->customer?->name ?? 'Invitado' }}</td>
-                                    <td class="px-5 py-3.5 text-sm text-gray-500 tabular-nums dark:text-gray-400">{{ $order->created_at->format('H:i') }}</td>
+                                    <td class="hidden px-5 py-3.5 text-sm text-gray-500 tabular-nums sm:table-cell dark:text-gray-400">{{ $order->created_at->format('H:i') }}</td>
                                     <td class="px-5 py-3.5">
                                         <span class="inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium {{ $statusClasses }}">{{ ucfirst($order->status) }}</span>
                                     </td>

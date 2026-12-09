@@ -4,7 +4,7 @@
 @endphp
 
 <aside id="sidebar"
-    class="fixed start-0 top-0 z-50 mt-0 flex h-screen w-[80px] flex-col border-r border-gray-200 bg-white px-4 text-gray-900 transition-all duration-300 ease-in-out [.sidebar-expanded_&]:min-w-[260px] dark:border-gray-800 dark:bg-gray-900 max-lg:w-[260px] max-lg:duration-200"
+    class="fixed start-0 top-0 z-50 mt-0 flex h-screen w-[80px] flex-col border-r border-gray-200 bg-white px-4 text-gray-900 transition-all duration-300 ease-in-out [.sidebar-expanded_&]:min-w-[260px] dark:border-gray-800 dark:bg-gray-900 max-lg:w-[260px] max-lg:-translate-x-full max-lg:duration-200"
     x-data="{
         openSubmenus: {},
         toggleSubmenu(key) {
@@ -15,8 +15,8 @@
         isSubmenuOpen(key) { return this.openSubmenus[key] || false; },
     }"
     :class="{
-        'translate-x-0': $store.sidebar.isMobileOpen,
-        'max-lg:-translate-x-full': !$store.sidebar.isMobileOpen
+        'max-lg:translate-x-0!': $store.sidebar.isMobileOpen,
+        'lg:min-w-[260px]': $store.sidebar.isHovered && ! $store.sidebar.isExpanded && ! $store.sidebar.isMobileOpen,
     }"
     @mouseenter="if (!$store.sidebar.isExpanded) $store.sidebar.setHovered(true)"
     @mouseleave="$store.sidebar.setHovered(false)">
