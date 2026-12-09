@@ -30,19 +30,19 @@
             </span>
             <span x-show="$store.sidebar.isVisible()" class="block min-w-0">
                 <span class="block truncate text-[13px] font-semibold text-gray-900 dark:text-white">{{ $user->tenant?->name ?? 'Restaurant OS' }}</span>
-                <span class="block text-[9px] font-medium tracking-[0.14em] text-gray-400 uppercase">Operations</span>
+                <span class="block text-[9px] font-medium tracking-[0.14em] text-gray-500 uppercase">Operations</span>
             </span>
         </a>
     </div>
 
     <!-- Navegación -->
-    <div class="no-scrollbar flex flex-col overflow-y-auto duration-300 ease-linear">
+    <div class="no-scrollbar flex flex-col overflow-y-auto overscroll-contain duration-300 ease-linear">
         <nav class="mb-4">
             <div class="flex flex-col gap-3">
 
                 <!-- Operación -->
                 <div>
-                    <h2 class="mb-2 text-[10px] leading-4 font-medium tracking-[0.12em] text-gray-400 uppercase" x-show="$store.sidebar.isVisible()">Operación</h2>
+                    <h2 class="mb-2 text-[10px] leading-4 font-medium tracking-[0.12em] text-gray-500 uppercase" x-show="$store.sidebar.isVisible()">Operación</h2>
                     <ul class="flex flex-col gap-0.5">
                         <li>
                             <a href="{{ route('dashboard') }}"
@@ -109,7 +109,7 @@
                 <!-- Gestión -->
                 @if (Gate::check('viewAny', \App\Models\Product::class) || Gate::check('viewAny', \App\Models\Reservation::class) || Gate::check('viewAny', \App\Models\DiningTable::class) || Gate::check('manageStaff', \App\Models\User::class))
                     <div>
-                        <h2 class="mb-2 text-[10px] leading-4 font-medium tracking-[0.12em] text-gray-400 uppercase" x-show="$store.sidebar.isVisible()">Gestión</h2>
+                        <h2 class="mb-2 text-[10px] leading-4 font-medium tracking-[0.12em] text-gray-500 uppercase" x-show="$store.sidebar.isVisible()">Gestión</h2>
                         <ul class="flex flex-col gap-0.5">
                             @can('viewAny', \App\Models\Product::class)
                                 <li>
@@ -185,7 +185,7 @@
                     Cuenta y perfil
                 </a>
             </div>
-            <p class="mt-3 px-1 text-[9px] font-semibold tracking-[0.14em] text-gray-400 uppercase">Restaurant OS · 1.0</p>
+            <p class="mt-3 px-1 text-[9px] font-semibold tracking-[0.14em] text-gray-500 uppercase">Restaurant OS · 1.0</p>
         </div>
     </div>
 </aside>

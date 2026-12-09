@@ -350,3 +350,30 @@
 .order-view-link.is-current:hover {
     background-color: #3641f5;
 }
+
+/* Superficies del navegador: selección, caret y controles nativos */
+::selection {
+    background-color: #dde9ff;
+    color: #101828;
+}
+
+.dark ::selection {
+    background-color: #2a31d8;
+    color: #ffffff;
+}
+
+input,
+select,
+textarea {
+    caret-color: #465fff;
+}
+
+input[type='checkbox'],
+input[type='radio'] {
+    accent-color: #465fff;
+}
+
+a,
+button {
+    -webkit-tap-highlight-color: transparent;
+}
