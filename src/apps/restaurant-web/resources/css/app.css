@@ -333,3 +333,20 @@
 .dark .reservation-card h2 {
     color: #f9fafb;
 }
+
+/* Botones primarios y estados activos en brand TailAdmin */
+.button-primary,
+.auth-submit,
+.checkout-submit,
+.order-view-link.is-current,
+.orders-pagination nav [aria-current=page] span {
+    border-color: #465fff;
+    background-color: #465fff;
+}
+
+.button-primary:hover,
+.auth-submit:hover,
+.checkout-submit:hover,
+.order-view-link.is-current:hover {
+    background-color: #3641f5;
+}
