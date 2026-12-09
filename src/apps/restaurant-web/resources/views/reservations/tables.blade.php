@@ -11,7 +11,7 @@
 
         <div class="management-layout reservation-management-layout">
             <section class="management-list-card" aria-labelledby="table-list-title">
-                <div class="management-list-heading"><div><p class="eyebrow">YOUR FLOOR PLAN</p><h2 id="table-list-title">Dining tables</h2></div><span class="result-count">{{ $tables->count() }} {{ \Illuminate\Support\Str::plural('table', $tables->count()) }}</span></div>
+                <div class="management-list-heading"><div><p class="eyebrow">YOUR FLOOR PLAN</p><h2 id="table-list-title">Dining tables</h2></div><span class="result-count">{{ $tables->total() }} {{ \Illuminate\Support\Str::plural('table', $tables->total()) }}</span></div>
                 @if ($tables->isEmpty())
                     <div class="management-empty"><span aria-hidden="true">✳</span><h3>No tables added yet</h3><p>Add table labels and seating capacity to start receiving reservation requests.</p></div>
                 @else
@@ -21,6 +21,7 @@
                         @endforeach
                     </ul>
                 @endif
+                @if ($tables->hasPages())<div class="orders-pagination">{{ $tables->links() }}</div>@endif
             </section>
 
             <aside class="add-product-card reservation-table-form-card" aria-labelledby="add-table-title">

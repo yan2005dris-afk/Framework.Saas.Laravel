@@ -77,8 +77,13 @@ class OrderController extends Controller
 
     public function create(): View
     {
+        $selectedCustomerId = old('customer_id');
+        $selectedCustomer = is_scalar($selectedCustomerId)
+            ? Customer::query()->whereKey($selectedCustomerId)->first()
+            : null;
+
         return view('orders.create', [
-            'customers' => Customer::query()->orderBy('name')->get(),
+            'selectedCustomer' => $selectedCustomer,
             'products' => Product::query()->where('is_active', true)->orderBy('name')->get(),
         ]);
     }
@@ -128,7 +133,7 @@ class OrderController extends Controller
     }
 
     /** @param array<string, mixed> $data
-     *  @param array{name: string, email: ?string, phone: ?string}|null $guestCustomer
+     * @param  array{name: string, email: ?string, phone: ?string}|null  $guestCustomer
      */
     private function persistOrder(array $data, ?array $guestCustomer = null): Order
     {
