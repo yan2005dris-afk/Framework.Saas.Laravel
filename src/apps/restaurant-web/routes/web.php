@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\CustomerSearchController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\ProductController;
@@ -69,6 +70,9 @@ Route::middleware('auth')->group(function () {
     Route::get('/orders/create', [OrderController::class, 'create'])
         ->middleware('can:create,'.Order::class)
         ->name('orders.create');
+    Route::get('/customers/search', CustomerSearchController::class)
+        ->middleware('can:create,'.Order::class)
+        ->name('customers.search');
     Route::post('/orders', [OrderController::class, 'store'])
         ->middleware('can:create,'.Order::class)
         ->name('orders.store');

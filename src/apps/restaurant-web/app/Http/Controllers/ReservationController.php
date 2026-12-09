@@ -102,7 +102,7 @@ class ReservationController extends Controller
         $this->currentTenant($tenancy);
         Gate::authorize('viewAny', DiningTable::class);
 
-        return view('reservations.tables', ['tables' => DiningTable::query()->orderBy('code')->get()]);
+        return view('reservations.tables', ['tables' => DiningTable::query()->orderBy('code')->paginate(20)]);
     }
 
     public function storeTable(Request $request, TenantManager $tenancy): RedirectResponse
@@ -141,7 +141,7 @@ class ReservationController extends Controller
     }
 
     /** @param array{date:string,time:string,duration_minutes:string,party_size:string} $slot
-     *  @return array{0:CarbonImmutable,1:CarbonImmutable}
+     * @return array{0:CarbonImmutable,1:CarbonImmutable}
      */
     private function slotTimes(array $slot): array
     {

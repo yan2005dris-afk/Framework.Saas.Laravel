@@ -7,7 +7,7 @@
 
         <div class="management-layout staff-management-layout">
             <section class="management-list-card" aria-labelledby="team-list-title">
-                <div class="management-list-heading"><div><p class="eyebrow">THE CREW</p><h2 id="team-list-title">People at {{ $tenant->name }}</h2></div><span class="result-count">{{ $staff->count() }} {{ \Illuminate\Support\Str::plural('person', $staff->count()) }}</span></div>
+                <div class="management-list-heading flex-wrap gap-3"><div><p class="eyebrow">THE CREW</p><h2 id="team-list-title">People at {{ $tenant->name }}</h2></div><div class="flex flex-wrap items-center gap-3"><form method="GET" role="search" class="flex items-center gap-2"><label class="sr-only" for="staff-search">Search team</label><input id="staff-search" type="search" name="q" value="{{ $search }}" placeholder="Search team…" class="min-h-9 w-40 rounded-lg border border-gray-300 bg-white px-3 text-xs text-gray-700 placeholder:text-gray-400 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 focus:outline-none dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300"><button type="submit" class="min-h-9 rounded-lg bg-gray-100 px-3 text-xs font-semibold text-gray-700 transition hover:bg-gray-200 dark:bg-white/5 dark:text-gray-300 dark:hover:bg-white/10">Search</button></form><span class="result-count">{{ $staff->total() }} {{ \Illuminate\Support\Str::plural('person', $staff->total()) }}</span></div></div>
                 @forelse ($staff as $member)
                     <article class="staff-member-row">
                         <span class="staff-avatar" aria-hidden="true">{{ mb_substr($member->name, 0, 1) }}</span>
@@ -17,6 +17,7 @@
                 @empty
                     <div class="management-empty"><span aria-hidden="true">✳</span><h3>Good teams grow together</h3><p>Add the people who help your restaurant run.</p><a href="#add-staff" class="text-link">Add a team member <span aria-hidden="true">→</span></a></div>
                 @endforelse
+                @if ($staff->hasPages())<div class="orders-pagination">{{ $staff->links() }}</div>@endif
             </section>
 
             <aside class="add-product-card add-staff-card" id="add-staff" aria-labelledby="add-staff-title">

@@ -8,7 +8,45 @@
             @csrf
             <section class="order-form-section" aria-labelledby="customer-section-title">
                 <div class="form-section-heading"><span class="form-step">01</span><div><h2 id="customer-section-title">Who’s ordering?</h2><p>Choose a customer from this restaurant.</p></div></div>
-                <label class="form-field customer-select-field"><span>Customer</span><select id="customer_id" name="customer_id" required aria-describedby="customer-help"><option value="">Select a customer</option>@foreach ($customers as $customer)<option value="{{ $customer->id }}" @selected(old('customer_id') == $customer->id)>{{ $customer->name }}{{ $customer->email ? ' · '.$customer->email : '' }}</option>@endforeach</select><small id="customer-help">Customer information stays connected to the order history.</small><x-input-error :messages="$errors->get('customer_id')" /></label>
+                <div class="form-field customer-select-field"><span id="customer-label">Customer</span>
+                    <div class="relative" x-data="customerPicker(@js(['searchUrl' => route('customers.search'), 'initial' => $selectedCustomer ? ['id' => $selectedCustomer->id, 'name' => $selectedCustomer->name, 'email' => $selectedCustomer->email] : null]))" @click.outside="close()">
+                        <input type="hidden" name="customer_id" :value="selected ? selected.id : ''">
+                        <input id="customer-search" x-ref="search" type="text" role="combobox" autocomplete="off"
+                            aria-labelledby="customer-label"
+                            aria-controls="customer-results" aria-autocomplete="list" aria-describedby="customer-help"
+                            :aria-expanded="open ? 'true' : 'false'"
+                            :aria-activedescendant="activeIndex !== null ? 'customer-option-' + activeIndex : null"
+                            placeholder="Search by name, email or phone"
+                            x-model="query"
+                            @input.debounce.300ms="search()"
+                            @focus="openIfNeeded()"
+                            @keydown.arrow-down.prevent="move(1)"
+                            @keydown.arrow-up.prevent="move(-1)"
+                            @keydown.enter.prevent="chooseActive()"
+                            @keydown.escape="close()">
+                        <ul id="customer-results" role="listbox" x-show="open" x-cloak
+                            class="absolute z-20 mt-1 max-h-60 w-full overflow-y-auto overscroll-contain rounded-lg border border-gray-200 bg-white py-1 shadow-theme-lg dark:border-gray-700 dark:bg-gray-800">
+                            <li x-show="loading" class="px-3 py-2 text-sm text-gray-500 dark:text-gray-400">Searching…</li>
+                            <li x-show="!loading && results.length === 0" class="px-3 py-2 text-sm text-gray-500 dark:text-gray-400">No customers found</li>
+                            <template x-for="(customer, index) in results" :key="customer.id">
+                                <li :id="'customer-option-' + index" role="option" :aria-selected="activeIndex === index"
+                                    @mousedown.prevent="choose(index)" @mouseenter="activeIndex = index"
+                                    class="cursor-pointer px-3 py-2 text-sm text-gray-700 dark:text-gray-300"
+                                    :class="activeIndex === index ? 'bg-brand-50 text-brand-700 dark:bg-brand-500/15 dark:text-brand-400' : ''">
+                                    <span class="block font-medium" x-text="customer.name"></span>
+                                    <span class="block text-xs text-gray-500 dark:text-gray-400" x-text="customer.email || customer.phone || ''"></span>
+                                </li>
+                            </template>
+                        </ul>
+                        <p x-show="selected" x-cloak class="mt-1.5 flex items-center gap-2 text-xs text-gray-500 dark:text-gray-400">
+                            <span>Selected:</span>
+                            <strong class="text-gray-700 dark:text-gray-300" x-text="selected ? selected.name : ''"></strong>
+                            <button type="button" class="text-brand-500 underline" @click="clear()">Change</button>
+                        </p>
+                    </div>
+                    <small id="customer-help">Customer information stays connected to the order history.</small>
+                    <x-input-error :messages="$errors->get('customer_id')" />
+                </div>
             </section>
             <section class="order-form-section order-items-section" aria-labelledby="items-section-title">
                 <div class="form-section-heading"><span class="form-step">02</span><div><h2 id="items-section-title">What’s on the ticket?</h2><p>Pick menu items and quantities. The server calculates the total.</p></div></div>

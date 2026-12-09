@@ -12,14 +12,30 @@ use Illuminate\View\View;
 
 class StaffController extends Controller
 {
-    public function index(TenantManager $tenancy): View
+    public function index(Request $request, TenantManager $tenancy): View
     {
         $tenant = $tenancy->tenant();
         abort_unless($tenant, 404);
 
+        $search = trim((string) $request->query('q', ''));
+
+        $staff = $tenant->users()
+            ->when($search !== '', function ($query) use ($search): void {
+                $like = '%'.mb_strtolower($search).'%';
+
+                $query->where(function ($inner) use ($like): void {
+                    $inner->whereRaw('LOWER(name) LIKE ?', [$like])
+                        ->orWhereRaw('LOWER(email) LIKE ?', [$like]);
+                });
+            })
+            ->orderBy('name')
+            ->paginate(20)
+            ->withQueryString();
+
         return view('staff.index', [
             'tenant' => $tenant,
-            'staff' => $tenant->users()->orderBy('name')->get(),
+            'staff' => $staff,
+            'search' => $search,
         ]);
     }
 
