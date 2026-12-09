@@ -8,7 +8,7 @@
         ];
     @endphp
     <section class="board-page">
-        <div class="operations-intro board-intro"><div><p class="eyebrow">THE PASS · LIVE WORKFLOW</p><h1>{{ $board === 'kitchen' ? 'Kitchen board' : 'Cashier board' }}<span>.</span></h1><p>{{ $board === 'kitchen' ? 'Keep every ticket moving from prep to the pass.' : 'A clear handoff from new order to completed.' }}</p></div><a href="{{ route('orders.index') }}" class="board-all-link">All orders <span aria-hidden="true">↗</span></a></div>
+        <div class="operations-intro board-intro"><div><p class="eyebrow">THE PASS · LIVE WORKFLOW</p><h1>{{ $board === 'kitchen' ? 'Kitchen board' : 'Cashier board' }}<span>.</span></h1><p>{{ $board === 'kitchen' ? 'Keep every ticket moving from prep to the pass.' : 'A clear handoff from new order to completed.' }}</p></div><a href="{{ route('orders.index') }}" class="board-all-link" wire:navigate>All orders <span aria-hidden="true">↗</span></a></div>
         @if (session('status'))<div class="operation-alert operation-success" role="status"><span aria-hidden="true">✓</span>{{ session('status') }}</div>@endif
         <div class="board-summary"><span class="board-live-dot"></span><strong>{{ $orders->total() }}</strong><span>active {{ \Illuminate\Support\Str::plural('ticket', $orders->total()) }}</span><span class="board-summary-divider"></span><span>{{ ucfirst($board) }} view</span></div>
         <div class="order-lanes">
@@ -18,10 +18,10 @@
                     <div class="lane-orders">
                         @forelse ($lane['orders'] as $order)
                             <article class="ticket-card">
-                                <div class="ticket-card-top"><a href="{{ route('orders.show', $order) }}" class="ticket-number">#{{ $order->id }}</a><time datetime="{{ $order->created_at->toIso8601String() }}">{{ $order->created_at->format('H:i') }}</time></div>
+                                <div class="ticket-card-top"><a href="{{ route('orders.show', $order) }}" class="ticket-number" wire:navigate>#{{ $order->id }}</a><time datetime="{{ $order->created_at->toIso8601String() }}">{{ $order->created_at->format('H:i') }}</time></div>
                                 <h3>{{ $order->customer->name }}</h3>
                                 <ul class="ticket-items">@foreach ($order->items as $item)<li><span>{{ $item->quantity }} ×</span>{{ $item->product->name }}</li>@endforeach</ul>
-                                <div class="ticket-card-bottom"><strong>${{ number_format((float) $order->total, 2) }}</strong><a href="{{ route('orders.show', $order) }}">Details <span aria-hidden="true">→</span></a></div>
+                                <div class="ticket-card-bottom"><strong>${{ number_format((float) $order->total, 2) }}</strong><a href="{{ route('orders.show', $order) }}" wire:navigate>Details <span aria-hidden="true">→</span></a></div>
                                 @php
                                     $actions = $board === 'kitchen'
                                         ? match ($order->status) { 'pending' => ['preparing'], 'preparing' => ['ready'], default => [] }

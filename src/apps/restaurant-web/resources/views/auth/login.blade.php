@@ -34,7 +34,7 @@
 
         <div class="auth-form-actions">
             @if (Route::has('password.request'))
-                <a class="auth-subtle-link" href="{{ route('password.request') }}">
+                <a class="auth-subtle-link" href="{{ route('password.request') }}" wire:navigate>
                     {{ __('Forgot your password?') }}
                 </a>
             @endif
@@ -44,5 +44,5 @@
             </x-primary-button>
         </div>
     </form>
-    <p class="auth-switch">New to the platform? <a href="{{ route('register') }}">Create a restaurant</a></p>
+    <p class="auth-switch">New to the platform? <a href="{{ route('register') }}" wire:navigate>Create a restaurant</a></p>
 </x-guest-layout>
