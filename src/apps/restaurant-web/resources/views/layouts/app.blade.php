@@ -50,7 +50,7 @@
 
                 init() {
                     const savedState = localStorage.getItem('sidebarExpanded');
-                    this.isExpanded = window.innerWidth >= 1280
+                    this.isExpanded = window.innerWidth >= 1024
                         ? (savedState === null ? true : savedState === 'true')
                         : false;
                     this.isMobileOpen = false;
@@ -63,7 +63,7 @@
                 },
 
                 handleResize() {
-                    if (window.innerWidth < 1280) {
+                    if (window.innerWidth < 1024) {
                         this.isMobileOpen = false;
                     } else {
                         const savedState = localStorage.getItem('sidebarExpanded');
@@ -75,7 +75,7 @@
                     this.isExpanded = !this.isExpanded;
                     this.isMobileOpen = false;
 
-                    if (window.innerWidth >= 1280) {
+                    if (window.innerWidth >= 1024) {
                         localStorage.setItem('sidebarExpanded', this.isExpanded);
                     }
                 },
@@ -89,7 +89,7 @@
                 },
 
                 setHovered(value) {
-                    if (window.innerWidth >= 1280 && !this.isExpanded) {
+                    if (window.innerWidth >= 1024 && !this.isExpanded) {
                         this.isHovered = value;
                     }
                 }
@@ -106,12 +106,12 @@
 </head>
 
 <body class="restaurant-app min-h-screen">
-    <div class="min-h-screen xl:flex sidebar-expanded" x-data
+    <div class="min-h-screen lg:flex sidebar-expanded" x-data
         :class="{ 'sidebar-expanded': $store.sidebar.isExpanded || $store.sidebar.isHovered || $store.sidebar.isMobileOpen }">
         @include('layouts.backdrop')
         @include('layouts.sidebar')
 
-        <div class="min-w-0 flex-1 transition-all duration-300 ease-in-out ltr:xl:ml-[90px] [.sidebar-expanded_&]:ltr:xl:ml-[290px]">
+        <div class="min-w-0 flex-1 transition-all duration-300 ease-in-out ltr:lg:ml-[90px] [.sidebar-expanded_&]:ltr:lg:ml-[290px]">
             @include('layouts.app-header')
 
             <main class="mx-auto max-w-(--breakpoint-2xl) p-4 md:p-6">

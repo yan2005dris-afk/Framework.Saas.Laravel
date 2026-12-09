@@ -18,22 +18,22 @@
 @endphp
 
 <header class="sticky top-0 z-40 flex w-full border-b border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900">
-    <div class="flex grow flex-col items-center justify-between xl:flex-row xl:px-6">
+    <div class="flex grow flex-col items-center justify-between lg:flex-row lg:px-6">
         <!-- Izquierda -->
-        <div class="flex w-full items-center justify-between gap-2 border-b border-gray-200 px-3 py-3 sm:gap-4 xl:justify-normal xl:border-b-0 xl:px-0 xl:py-4 dark:border-gray-800">
+        <div class="flex w-full items-center justify-between gap-2 border-b border-gray-200 px-3 py-3 sm:gap-4 lg:justify-normal lg:border-b-0 lg:px-0 lg:py-4 dark:border-gray-800">
             <button type="button" @click.stop="$store.sidebar.toggleExpanded()"
-                class="hidden size-10 items-center justify-center rounded-lg border border-gray-200 text-gray-500 transition hover:bg-gray-50 xl:inline-flex dark:border-gray-800 dark:text-gray-400 dark:hover:bg-white/5"
+                class="hidden size-10 items-center justify-center rounded-lg border border-gray-200 text-gray-500 transition hover:bg-gray-50 lg:inline-flex dark:border-gray-800 dark:text-gray-400 dark:hover:bg-white/5"
                 aria-label="Alternar menú lateral">
                 <x-icon name="menu" class="size-5" />
             </button>
 
             <button type="button" @click.stop="$store.sidebar.toggleMobileOpen()"
-                class="inline-flex size-10 items-center justify-center rounded-lg border border-gray-200 text-gray-500 transition hover:bg-gray-50 xl:hidden dark:border-gray-800 dark:text-gray-400 dark:hover:bg-white/5"
+                class="inline-flex size-10 items-center justify-center rounded-lg border border-gray-200 text-gray-500 transition hover:bg-gray-50 lg:hidden dark:border-gray-800 dark:text-gray-400 dark:hover:bg-white/5"
                 aria-label="Abrir menú">
                 <x-icon name="menu" class="size-5" />
             </button>
 
-            <div class="min-w-0 flex-1 xl:flex-none">
+            <div class="min-w-0 flex-1 lg:flex-none">
                 <span class="text-[11px] text-gray-500 dark:text-gray-400">{{ $user->tenant?->name ?? 'Restaurant' }}</span>
                 <span class="mx-1 text-gray-300 dark:text-gray-700">/</span>
                 <span class="text-[11px] font-semibold text-gray-800 dark:text-white/90">{{ $currentPage }}</span>
@@ -41,7 +41,7 @@
         </div>
 
         <!-- Derecha -->
-        <div class="flex items-center justify-between gap-4 px-5 py-4 xl:justify-end xl:px-0">
+        <div class="flex items-center justify-between gap-4 px-5 py-4 lg:justify-end lg:px-0">
             <button type="button" @click="$store.theme.toggle()"
                 class="inline-flex size-10 items-center justify-center rounded-lg border border-gray-200 text-gray-500 transition hover:bg-gray-50 dark:border-gray-800 dark:text-gray-400 dark:hover:bg-white/5"
                 aria-label="Cambiar tema">

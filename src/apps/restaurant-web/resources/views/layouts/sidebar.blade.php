@@ -4,7 +4,7 @@
 @endphp
 
 <aside id="sidebar"
-    class="fixed start-0 top-0 z-50 mt-0 flex h-screen w-[90px] flex-col border-r border-gray-200 bg-white px-5 text-gray-900 transition-all duration-300 ease-in-out [.sidebar-expanded_&]:min-w-[290px] dark:border-gray-800 dark:bg-gray-900 max-xl:w-[290px] max-xl:duration-200"
+    class="fixed start-0 top-0 z-50 mt-0 flex h-screen w-[90px] flex-col border-r border-gray-200 bg-white px-5 text-gray-900 transition-all duration-300 ease-in-out [.sidebar-expanded_&]:min-w-[290px] dark:border-gray-800 dark:bg-gray-900 max-lg:w-[290px] max-lg:duration-200"
     x-data="{
         openSubmenus: {},
         toggleSubmenu(key) {
@@ -16,7 +16,7 @@
     }"
     :class="{
         'translate-x-0': $store.sidebar.isMobileOpen,
-        'max-xl:-translate-x-full': !$store.sidebar.isMobileOpen
+        'max-lg:-translate-x-full': !$store.sidebar.isMobileOpen
     }"
     @mouseenter="if (!$store.sidebar.isExpanded) $store.sidebar.setHovered(true)"
     @mouseleave="$store.sidebar.setHovered(false)">
@@ -47,7 +47,7 @@
                         <li>
                             <a href="{{ route('dashboard') }}"
                                 class="menu-item {{ request()->routeIs('dashboard') ? 'menu-item-active' : 'menu-item-inactive' }}"
-                                :class="!$store.sidebar.isVisible() ? 'xl:justify-center' : 'justify-start'">
+                                :class="!$store.sidebar.isVisible() ? 'lg:justify-center' : 'justify-start'">
                                 <span class="{{ request()->routeIs('dashboard') ? 'menu-item-icon-active' : 'menu-item-icon-inactive' }}">
                                     <x-icon name="grid" />
                                 </span>
@@ -58,7 +58,7 @@
                         <li>
                             <button type="button" @click="toggleSubmenu('orders')"
                                 class="menu-item {{ $ordersActive ? 'menu-item-active' : 'menu-item-inactive' }}"
-                                :class="!$store.sidebar.isVisible() ? 'xl:justify-center' : 'justify-start'">
+                                :class="!$store.sidebar.isVisible() ? 'lg:justify-center' : 'justify-start'">
                                 <span class="{{ $ordersActive ? 'menu-item-icon-active' : 'menu-item-icon-inactive' }}">
                                     <x-icon name="orders" />
                                 </span>
@@ -115,7 +115,7 @@
                                 <li>
                                     <a href="{{ route('products.index') }}"
                                         class="menu-item {{ request()->routeIs('products.*') ? 'menu-item-active' : 'menu-item-inactive' }}"
-                                        :class="!$store.sidebar.isVisible() ? 'xl:justify-center' : 'justify-start'">
+                                        :class="!$store.sidebar.isVisible() ? 'lg:justify-center' : 'justify-start'">
                                         <span class="{{ request()->routeIs('products.*') ? 'menu-item-icon-active' : 'menu-item-icon-inactive' }}">
                                             <x-icon name="box" />
                                         </span>
@@ -128,7 +128,7 @@
                                 <li>
                                     <a href="{{ route('reservations.index') }}"
                                         class="menu-item {{ request()->routeIs('reservations.index') ? 'menu-item-active' : 'menu-item-inactive' }}"
-                                        :class="!$store.sidebar.isVisible() ? 'xl:justify-center' : 'justify-start'">
+                                        :class="!$store.sidebar.isVisible() ? 'lg:justify-center' : 'justify-start'">
                                         <span class="{{ request()->routeIs('reservations.index') ? 'menu-item-icon-active' : 'menu-item-icon-inactive' }}">
                                             <x-icon name="calendar" />
                                         </span>
@@ -141,7 +141,7 @@
                                 <li>
                                     <a href="{{ route('reservations.tables') }}"
                                         class="menu-item {{ request()->routeIs('reservations.tables') ? 'menu-item-active' : 'menu-item-inactive' }}"
-                                        :class="!$store.sidebar.isVisible() ? 'xl:justify-center' : 'justify-start'">
+                                        :class="!$store.sidebar.isVisible() ? 'lg:justify-center' : 'justify-start'">
                                         <span class="{{ request()->routeIs('reservations.tables') ? 'menu-item-icon-active' : 'menu-item-icon-inactive' }}">
                                             <x-icon name="table" />
                                         </span>
@@ -154,7 +154,7 @@
                                 <li>
                                     <a href="{{ route('staff.index') }}"
                                         class="menu-item {{ request()->routeIs('staff.*') ? 'menu-item-active' : 'menu-item-inactive' }}"
-                                        :class="!$store.sidebar.isVisible() ? 'xl:justify-center' : 'justify-start'">
+                                        :class="!$store.sidebar.isVisible() ? 'lg:justify-center' : 'justify-start'">
                                         <span class="{{ request()->routeIs('staff.*') ? 'menu-item-icon-active' : 'menu-item-icon-inactive' }}">
                                             <x-icon name="users" />
                                         </span>
