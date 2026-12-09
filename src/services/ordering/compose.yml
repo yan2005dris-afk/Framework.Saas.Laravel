@@ -1,0 +1,96 @@
+services:
+  ordering-app:
+    build:
+      context: .
+      target: runtime
+    environment:
+      APP_ENV: production
+      APP_DEBUG: "false"
+      APP_KEY: ${APP_KEY:-}
+      SERVICE_NAME: ordering
+      SERVICE_VERSION: ${SERVICE_VERSION:-0.1.0}
+      DB_CONNECTION: pgsql
+      DB_HOST: ordering-db
+      DB_PORT: 5432
+      DB_DATABASE: ${DB_DATABASE:-ordering}
+      DB_USERNAME: ${DB_USERNAME:-ordering}
+      DB_PASSWORD: ${DB_PASSWORD:?required}
+      KAFKA_BROKERS: kafka:29092
+    command: ["sh", "-ec", "test -n \"$$APP_KEY\" || { echo 'APP_KEY is required' >&2; exit 1; }; exec php-fpm"]
+    depends_on:
+      ordering-db:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "php-fpm -t >/dev/null 2>&1"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+    networks:
+      - microservices
+      - ordering-app-internal
+      - ordering-private-db
+
+  ordering-web:
+    build:
+      context: .
+      dockerfile: Dockerfile.nginx
+    ports:
+      - "${HTTP_PORT:-8085}:80"
+    depends_on:
+      ordering-app:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --spider http://127.0.0.1/up"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - microservices
+      - ordering-app-internal
+
+  ordering-db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: ${DB_DATABASE:-ordering}
+      POSTGRES_USER: ${DB_USERNAME:-ordering}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?required}
+    volumes:
+      - ordering_pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks:
+      - ordering-private-db
+
+  ordering-test:
+    profiles: [test]
+    user: "${LOCAL_UID:-1000}:${LOCAL_GID:-1000}"
+    build:
+      context: .
+      target: test
+    environment:
+      APP_ENV: testing
+      APP_KEY: base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+      SERVICE_NAME: ordering
+      SERVICE_VERSION: 0.1.0
+      PACT_DIR: /var/www/html/contracts/pacts
+    volumes:
+      - ../../../contracts:/var/www/html/contracts
+    command: ["composer", "test"]
+
+volumes:
+  ordering_pg_data:
+    name: ordering_ordering_pg_data
+
+networks:
+  microservices:
+    external: true
+    name: microservices
+  ordering-app-internal:
+    internal: true
+  ordering-private-db:
+    internal: true

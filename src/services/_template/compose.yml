@@ -1,0 +1,58 @@
+services:
+  app:
+    build:
+      context: .
+      target: runtime
+    environment:
+      APP_ENV: production
+      APP_DEBUG: "false"
+      APP_KEY: ${APP_KEY:-}
+      SERVICE_NAME: ${SERVICE_NAME:-service-template}
+      SERVICE_VERSION: ${SERVICE_VERSION:-0.1.0}
+      KAFKA_BROKERS: kafka:29092
+    command: ["sh", "-ec", "test -n \"$$APP_KEY\" || { echo 'APP_KEY is required' >&2; exit 1; }; exec php-fpm"]
+    healthcheck:
+      test: ["CMD-SHELL", "php-fpm -t >/dev/null 2>&1"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+    networks:
+      - microservices
+
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile.nginx
+    ports:
+      - "${HTTP_PORT:-8080}:80"
+    depends_on:
+      app:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --spider http://127.0.0.1/up"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - microservices
+
+  test:
+    profiles: [test]
+    user: "${LOCAL_UID:-1000}:${LOCAL_GID:-1000}"
+    build:
+      context: .
+      target: test
+    environment:
+      APP_ENV: testing
+      APP_KEY: base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+      SERVICE_NAME: service-template
+      SERVICE_VERSION: 0.1.0
+      PACT_DIR: /var/www/html/contracts/pacts
+    volumes:
+      - ../../../contracts:/var/www/html/contracts
+    command: ["composer", "test"]
+
+networks:
+  microservices:
+    external: true
+    name: microservices

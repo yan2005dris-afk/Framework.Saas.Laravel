@@ -1,12 +1,31 @@
+include:
+  - path: infra/kafka/compose.yml
+    project_directory: infra/kafka
+  - path: src/services/identity/compose.yml
+    project_directory: src/services/identity
+    env_file: ${PWD}/.env.platform/identity.env
+  - path: src/services/restaurant-profile/compose.yml
+    project_directory: src/services/restaurant-profile
+    env_file: ${PWD}/.env.platform/restaurant-profile.env
+  - path: src/services/catalog/compose.yml
+    project_directory: src/services/catalog
+    env_file: ${PWD}/.env.platform/catalog.env
+  - path: src/services/inventory/compose.yml
+    project_directory: src/services/inventory
+    env_file: ${PWD}/.env.platform/inventory.env
+  - path: src/services/ordering/compose.yml
+    project_directory: src/services/ordering
+    env_file: ${PWD}/.env.platform/ordering.env
+
 services:
   app:
     build:
       context: .
       dockerfile: docker/app/Dockerfile
-    container_name: unidad3-app
+    container_name: saas.laravel-app
     working_dir: /var/www/html
     volumes:
-      - ./src:/var/www/html
+      - ./src/apps/restaurant-web:/var/www/html
       - vendor:/var/www/html/vendor
       - node_modules:/var/www/html/node_modules
     ports:
@@ -26,10 +45,10 @@ services:
 
   vite:
     image: node:22-alpine
-    container_name: unidad3-vite
+    container_name: saas.laravel-vite
     working_dir: /var/www/html
     volumes:
-      - ./src:/var/www/html
+      - ./src/apps/restaurant-web:/var/www/html
       - node_modules:/var/www/html/node_modules
       - vendor:/var/www/html/vendor
     ports:
@@ -40,7 +59,7 @@ services:
 
   db:
     image: postgres:16-alpine
-    container_name: unidad3-db
+    container_name: saas.laravel-db
     restart: unless-stopped
     environment:
       POSTGRES_DB: saas_demo
@@ -51,7 +70,7 @@ services:
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: [ "CMD-SHELL", "pg_isready -U saas -d saas_demo" ]
+      test: ["CMD-SHELL", "pg_isready -U saas -d saas_demo"]
       interval: 5s
       timeout: 5s
       retries: 10

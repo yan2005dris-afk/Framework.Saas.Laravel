@@ -1,0 +1,328 @@
+openapi: 3.1.0
+info:
+  title: Identity API for Restaurant Web BFF
+  version: 1.0.0
+  description: >-
+    Server-to-server authentication contract for the restaurant web BFF. The
+    browser authenticates only to the BFF using its secure session cookie
+    (HttpOnly, Secure in production, SameSite=Lax; state-changing BFF requests
+    are protected by Laravel CSRF middleware);
+    Identity tokens remain server-side. Tenant IDs are opaque scope identifiers,
+    never credentials. For flows originating from a branch QR/menu, the BFF
+    resolves the tenant through Restaurant Profile (tenant+branch for QR/menu,
+    tenant-only for staff login without a branch) and passes the resulting
+    tenant ID only over mTLS. Identity fails closed when that context is
+    missing. Tenant IDs from the browser are never authoritative.
+    The stacked PR1/PR2 implementation provides all operations listed here.
+servers:
+  - url: /
+security:
+  - BffWorkload: []
+paths:
+  /api/v1/auth/customers/register:
+    post:
+      operationId: registerCustomer
+      summary: Register a customer in the tenant resolved by the BFF
+      description: >-
+        The BFF derives tenant context from the validated public host/QR and
+        Profile resolution before calling Identity; the BFF uses tenant+branch
+        for QR/menu context or tenant-only resolution when no branch is needed.
+        If Profile cannot resolve the tenant context, the BFF returns 404
+        without calling Identity. It
+        must not accept a tenant ID from the browser. The authenticated BFF
+        supplies tenant_id in the request. Registration
+        never accepts actor type or scopes.
+        To limit account enumeration, a syntactically valid request returns
+        the same generic acknowledgement whether the normalized email was new
+        or already registered. This operation does not create a BFF session;
+        the customer signs in separately. Passwords are stored with Argon2id;
+        Identity never accepts a caller-selected actor type or scopes.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CustomerRegistration'
+      responses:
+        '202':
+          description: Generic acknowledgement; does not disclose whether the account already exists.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RegistrationAcknowledgement'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '503': { $ref: '#/components/responses/DependencyUnavailable' }
+  /api/v1/auth/customers/login:
+    post:
+      operationId: loginCustomer
+      summary: Authenticate a customer within the resolved tenant
+      description: >-
+        Email lookup and credential verification are scoped to the resolved
+        tenant_id supplied by the authenticated BFF. Invalid email/password and an account unavailable for login
+        have the same response shape and status. Identity assigns the customer
+        actor type and customer scope; neither is accepted from the request.
+        Credentials are verified only against Argon2id hashes; Identity fails
+        closed if the runtime lacks Argon2id.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginCredentials'
+      responses:
+        '200':
+          description: Authentication succeeded. Access and refresh credentials are returned only to the authenticated BFF workload.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenSet'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/InvalidCredentials' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '503': { $ref: '#/components/responses/DependencyUnavailable' }
+  /api/v1/auth/staff/login:
+    post:
+      operationId: loginStaff
+      summary: Authenticate restaurant staff within the resolved tenant
+      description: >-
+        Staff must already have been provisioned by an authorized owner.
+        Identity assigns staff actor type and current tenant-scoped scopes; the
+        request cannot set role, actor type, or scopes. Invalid
+        credentials and unavailable accounts have the same response shape.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginCredentials'
+      responses:
+        '200':
+          description: Authentication succeeded. Tokens are returned only to the authenticated BFF workload.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenSet'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/InvalidCredentials' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '503': { $ref: '#/components/responses/DependencyUnavailable' }
+  /api/v1/auth/refresh:
+    post:
+      operationId: rotateRefreshToken
+      summary: Rotate a refresh token and issue a new short-lived access token
+      description: >-
+        Refresh credentials are opaque, high-entropy, single-use secrets bound
+        to the tenant and principal at login. Identity stores only a secure
+        hash. Every successful call rotates the refresh token. Reuse of a
+        consumed token revokes its token family and returns invalid_grant.
+        The BFF must serialize refresh requests and must not retry a refresh
+        after an indeterminate response; the user must authenticate again if
+        rotation outcome cannot be established.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [refresh_token]
+              properties:
+                refresh_token:
+                  $ref: '#/components/schemas/RefreshToken'
+      responses:
+        '200':
+          description: Refresh token rotated. The previous token is invalid.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenSet'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/InvalidRefreshToken' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '503': { $ref: '#/components/responses/DependencyUnavailable' }
+  /api/v1/auth/logout:
+    post:
+      operationId: revokeSessionFamily
+      summary: Revoke a BFF session's refresh-token family
+      description: >-
+        The BFF sends its server-side refresh token. Revocation is idempotent
+        and makes the token and its family unusable for refresh. Short-lived
+        access JWTs already issued remain valid until exp unless a service
+        separately checks revocation; the BFF must also invalidate its own
+        browser session and clear stored tokens. Never expose this body to the
+        browser.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [refresh_token]
+              properties:
+                refresh_token:
+                  $ref: '#/components/schemas/RefreshToken'
+      responses:
+        '204': { description: Session family revoked or already invalid. }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '503': { $ref: '#/components/responses/DependencyUnavailable' }
+components:
+  securitySchemes:
+    BffWorkload:
+      type: mutualTLS
+      description: >-
+        Authenticates the BFF as a workload at the Identity TLS ingress. The
+        ingress requires and validates a client certificate chained to the
+        CA dedicated to authorized BFF workloads before forwarding requests.
+        This CA must not issue certificates to unrelated workloads. Missing,
+        expired, invalid, or untrusted certificates are rejected; forwarded
+        certificate headers are not an authentication mechanism. Production
+        certificate issuance, rotation, and trust roots are deployment
+        responsibilities; public requests must not reach these endpoints
+        directly.
+  schemas:
+    CustomerRegistration:
+      type: object
+      additionalProperties: false
+      required: [tenant_id, name, email, password]
+      properties:
+        tenant_id: { type: string, format: uuid, description: Required tenant scope resolved by the BFF using Profile; never accept this value from the browser. }
+        name: { type: string, minLength: 1, maxLength: 160 }
+        email: { type: string, format: email, maxLength: 254, description: Normalized case-insensitively and unique within the tenant. }
+        password: { type: string, minLength: 12, maxLength: 128, writeOnly: true }
+    LoginCredentials:
+      type: object
+      additionalProperties: false
+      required: [tenant_id, email, password]
+      properties:
+        tenant_id: { type: string, format: uuid, description: Required tenant scope resolved by the BFF using Profile; never accept this value from the browser. }
+        email: { type: string, format: email, maxLength: 254 }
+        password: { type: string, minLength: 1, maxLength: 128, writeOnly: true }
+    RegistrationAcknowledgement:
+      type: object
+      additionalProperties: false
+      required: [message]
+      properties:
+        message: { type: string, enum: [If the address is eligible, registration has been accepted.] }
+    TokenSet:
+      type: object
+      additionalProperties: false
+      required: [token_type, access_token, expires_in, refresh_token, refresh_expires_in]
+      properties:
+        token_type: { type: string, const: Bearer }
+        access_token:
+          type: string
+          format: jwt
+          description: >-
+            Signed short-lived access JWT. Returned only over the authenticated
+            BFF workload channel and stored server-side by the BFF. Never sent
+            to browser JavaScript or returned by the BFF to the browser.
+        expires_in: { type: integer, minimum: 1, description: Access token lifetime in seconds. }
+        refresh_token:
+          $ref: '#/components/schemas/RefreshToken'
+        refresh_expires_in: { type: integer, minimum: 1, description: Seconds remaining until the absolute refresh-token family expiry. }
+    RefreshToken:
+      type: string
+      minLength: 32
+      maxLength: 512
+      description: >-
+        Opaque high-entropy bearer secret, not a JWT. Identity stores only its
+        cryptographic hash, binds it to a tenant/principal/session family, and
+        rotates it on each successful refresh.
+    AccessTokenClaims:
+      type: object
+      additionalProperties: false
+      description: >-
+        Required claims in the signed access JWT. JWT header must identify the
+        signing key with kid; services allowlist the signing algorithm and
+        validate signature, issuer, audience, iat, exp, subject and scopes.
+      required: [iss, sub, aud, iat, exp, jti, tenant_id, actor_type, scopes]
+      allOf:
+        - if:
+            properties:
+              actor_type: { const: staff }
+            required: [actor_type]
+          then:
+            properties:
+              scopes:
+                minItems: 1
+                items: { type: string, enum: [owner, cashier, kitchen] }
+        - if:
+            properties:
+              actor_type: { const: customer }
+            required: [actor_type]
+          then:
+            properties:
+              scopes:
+                minItems: 1
+                maxItems: 1
+                items: { type: string, const: customer }
+      properties:
+        iss: { type: string, format: uri, description: Configured Identity issuer. }
+        sub: { type: string, format: uuid, description: Stable principal subject ID. }
+        aud: { type: string, const: restaurant-services, description: Exact shared audience verified by every restaurant service. }
+        iat: { type: integer, minimum: 0, description: Issued-at Unix time in seconds. }
+        exp: { type: integer, minimum: 1, description: Expiration Unix time in seconds; access token lifetime is short. }
+        jti: { type: string, format: uuid, description: Unique token identifier for audit and optional revocation checks. }
+        tenant_id: { type: string, format: uuid, description: Opaque tenant ID resolved by the BFF through Profile and never accepted as browser authority. }
+        actor_type: { type: string, enum: [staff, customer] }
+        scopes:
+          type: array
+          uniqueItems: true
+          minItems: 1
+          items: { type: string, enum: [owner, cashier, kitchen, customer] }
+    Problem:
+      type: object
+      description: RFC 9457 problem details. Responses must not expose credential validity, account existence, token material, or tenant internals.
+      required: [type, title, status]
+      properties:
+        type: { type: string, format: uri-reference }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+        instance: { type: string, format: uri-reference }
+        code: { type: string, enum: [invalid_request, validation_failed, invalid_credentials, invalid_grant, rate_limited, dependency_unavailable] }
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items: { type: string }
+  responses:
+    BadRequest:
+      description: Malformed JSON or invalid request shape.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    ValidationError:
+      description: Input validation failed; field details exclude account-existence information.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    InvalidCredentials:
+      description: Credentials are invalid or the account cannot currently authenticate; response does not reveal which condition occurred.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    InvalidRefreshToken:
+      description: Refresh token is invalid, expired, revoked, or already used; the response does not distinguish token state.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    RateLimited:
+      description: Request limit exceeded. Includes Retry-After when available.
+      headers:
+        Retry-After:
+          schema: { type: integer, minimum: 1 }
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    DependencyUnavailable:
+      description: Identity cannot safely complete the request because its persistence is unavailable.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }

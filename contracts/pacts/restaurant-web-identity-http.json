@@ -1,0 +1,173 @@
+{
+  "consumer": { "name": "restaurant-web" },
+  "provider": { "name": "identity-http" },
+  "interactions": [
+    {
+      "description": "a customer registration accepted without disclosing account existence",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/auth/customers/register",
+        "headers": { "Content-Type": "application/json", "Accept": "application/json" },
+        "body": {
+          "tenant_id": "11000000-0000-4000-8000-000000000001",
+          "name": "Ana Buyer",
+          "email": "ana@example.test",
+          "password": "customer-passphrase-123"
+        }
+      },
+      "response": {
+        "status": 202,
+        "headers": { "Content-Type": "application/json" },
+        "body": { "message": "If the address is eligible, registration has been accepted." }
+      }
+    },
+    {
+      "description": "a customer login with invalid credentials",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/auth/customers/login",
+        "headers": { "Content-Type": "application/json", "Accept": "application/json" },
+        "body": {
+          "tenant_id": "11000000-0000-4000-8000-000000000001",
+          "email": "missing@example.test",
+          "password": "customer-passphrase-123"
+        }
+      },
+      "response": {
+        "status": 401,
+        "headers": { "Content-Type": "application/problem+json" },
+        "body": {
+          "type": "about:blank",
+          "title": "Invalid credentials",
+          "status": 401,
+          "detail": "Credentials are invalid or the account cannot authenticate.",
+          "instance": "/api/v1/auth/customers/login",
+          "code": "invalid_credentials"
+        }
+      }
+    },
+    {
+      "description": "a customer login with valid credentials",
+      "providerStates": [{ "name": "a customer with valid credentials exists" }],
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/auth/customers/login",
+        "headers": { "Content-Type": "application/json", "Accept": "application/json" },
+        "body": {
+          "tenant_id": "11000000-0000-4000-8000-000000000001",
+          "email": "buyer@example.test",
+          "password": "customer-passphrase-123"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": { "Content-Type": "application/json" },
+        "body": { "token_type": "Bearer", "access_token": "eyJhbGciOiJSUzI1NiJ9.example.signature", "expires_in": 300, "refresh_token": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", "refresh_expires_in": 2592000 },
+        "matchingRules": { "body": {
+          "$.access_token": { "matchers": [{ "match": "regex", "regex": "^[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+$" }] },
+          "$.refresh_token": { "matchers": [{ "match": "regex", "regex": "^[A-Za-z0-9_-]{43}$" }] }
+        } }
+      }
+    },
+    {
+      "description": "a staff login with invalid credentials",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/auth/staff/login",
+        "headers": { "Content-Type": "application/json", "Accept": "application/json" },
+        "body": {
+          "tenant_id": "11000000-0000-4000-8000-000000000001",
+          "email": "missing-staff@example.test",
+          "password": "staff-passphrase-123"
+        }
+      },
+      "response": {
+        "status": 401,
+        "headers": { "Content-Type": "application/problem+json" },
+        "body": {
+          "type": "about:blank",
+          "title": "Invalid credentials",
+          "status": 401,
+          "detail": "Credentials are invalid or the account cannot authenticate.",
+          "instance": "/api/v1/auth/staff/login",
+          "code": "invalid_credentials"
+        }
+      }
+    },
+    {
+      "description": "a staff login returns only the provisioned cashier scope",
+      "providerStates": [{ "name": "a staff member with the cashier scope exists" }],
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/auth/staff/login",
+        "headers": { "Content-Type": "application/json", "Accept": "application/json" },
+        "body": {
+          "tenant_id": "11000000-0000-4000-8000-000000000001",
+          "email": "cashier@example.test",
+          "password": "staff-passphrase-123"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": { "Content-Type": "application/json" },
+        "body": { "token_type": "Bearer", "access_token": "eyJhbGciOiJSUzI1NiJ9.example.signature", "expires_in": 300, "refresh_token": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", "refresh_expires_in": 2592000 },
+        "matchingRules": { "body": {
+          "$.access_token": { "matchers": [{ "match": "regex", "regex": "^[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+$" }] },
+          "$.refresh_token": { "matchers": [{ "match": "regex", "regex": "^[A-Za-z0-9_-]{43}$" }] }
+        } }
+      }
+    },
+    {
+      "description": "an invalid refresh token",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/auth/refresh",
+        "headers": { "Content-Type": "application/json", "Accept": "application/json" },
+        "body": { "refresh_token": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" }
+      },
+      "response": {
+        "status": 401,
+        "headers": { "Content-Type": "application/problem+json" },
+        "body": {
+          "type": "about:blank",
+          "title": "Invalid refresh token",
+          "status": 401,
+          "detail": "Refresh token is invalid.",
+          "instance": "/api/v1/auth/refresh",
+          "code": "invalid_grant"
+        }
+      }
+    },
+    {
+      "description": "a valid customer refresh token rotates into a new token set",
+      "providerStates": [{ "name": "an active customer refresh token exists" }],
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/auth/refresh",
+        "headers": { "Content-Type": "application/json", "Accept": "application/json" },
+        "body": { "refresh_token": "RRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR" }
+      },
+      "response": {
+        "status": 200,
+        "headers": { "Content-Type": "application/json" },
+        "body": { "token_type": "Bearer", "access_token": "eyJhbGciOiJSUzI1NiJ9.example.signature", "expires_in": 300, "refresh_token": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", "refresh_expires_in": 2592000 },
+        "matchingRules": { "body": {
+          "$.access_token": { "matchers": [{ "match": "regex", "regex": "^[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+$" }] },
+          "$.refresh_token": { "matchers": [{ "match": "regex", "regex": "^[A-Za-z0-9_-]{43}$" }] },
+          "$.refresh_expires_in": { "matchers": [{ "match": "integer" }] }
+        } }
+      }
+    },
+    {
+      "description": "logout of an unknown token is idempotent",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/auth/logout",
+        "headers": { "Content-Type": "application/json", "Accept": "application/json" },
+        "body": { "refresh_token": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy" }
+      },
+      "response": { "status": 204 }
+    }
+  ],
+  "metadata": { "pactSpecification": { "version": "3.0.0" } }
+}

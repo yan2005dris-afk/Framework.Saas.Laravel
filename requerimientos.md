@@ -89,6 +89,22 @@ Modelo: **una base de datos, aislamiento por columna `tenant_id`** con global sc
 - [x] Controlador `ContactController`, vista `contacts/index.blade.php`, rutas `/contacts` y enlaces en navegación + contador en Dashboard
 - [x] Seeder actualizado con contactos demo por tenant (`acme` y `globex`)
 
+## 8. Catálogo y procesamiento de pedidos multitenant
+
+- [x] Productos por tenant con precio no negativo, stock no negativo y activación/desactivación.
+- [x] Creación de pedidos Blade autenticada; contacto y productos se validan contra el tenant actual.
+- [x] Precios capturados desde el catálogo y total calculado en servidor con precisión de centavos.
+- [x] Confirmación transaccional con bloqueo de inventario, rechazo por stock insuficiente y protección frente a doble descuento.
+- [x] Flujo `pending → confirmed → preparing → shipped`; cancelación desde `pending`, `confirmed` o `preparing`, con reposición única cuando se había descontado stock.
+- [x] Listado paginado con filtros por estado y fecha; detalle con relaciones cargadas.
+- [x] Claves foráneas compuestas impiden asociar contactos, productos, pedidos y líneas de tenants distintos.
+- [x] Sin tenant resuelto, las consultas de modelos con `BelongsToTenant` no devuelven registros; el middleware limpia el contexto entre peticiones.
+- [x] Pruebas Feature del módulo: creación, precios no confiables, aislamiento, stock, transiciones y contexto de tenant.
+- [x] Verificación concurrente en PostgreSQL: de dos pedidos de 8 unidades sobre 10 disponibles, uno confirmó y el otro quedó `pending`; stock final 2.
+- [x] Migraciones aplicadas desde cero en PostgreSQL temporal; suite del módulo pasa.
+- [x] Suite completa: 34 pruebas pasan (incluye el test de registro alineado con la redirección al login del tenant recién creado).
+- [ ] Medición de latencia con un volumen representativo de pedidos pendiente; no se añadió caché ni colas.
+
 ## Notas
 
 - `README.md` (raíz) documenta la instalación completa en un equipo nuevo (build, composer install, .env, up, migrate, verificación y troubleshooting).

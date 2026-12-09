@@ -1,0 +1,4 @@
+<div x-show="$store.sidebar.isMobileOpen" @click="$store.sidebar.setMobileOpen(false)" x-cloak
+    x-transition:enter="transition-opacity duration-200" x-transition:enter-start="opacity-0"
+    x-transition:leave="transition-opacity duration-200" x-transition:leave-end="opacity-0"
+    class="fixed inset-0 z-40 bg-black/40 lg:hidden dark:bg-black/60"></div>

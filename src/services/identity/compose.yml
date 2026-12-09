@@ -1,0 +1,116 @@
+services:
+  identity-app:
+    build:
+      context: .
+      target: runtime
+    environment:
+      APP_ENV: production
+      APP_DEBUG: "false"
+      APP_KEY: ${APP_KEY:-}
+      SERVICE_NAME: identity
+      SERVICE_VERSION: ${SERVICE_VERSION:-0.1.0}
+      DB_CONNECTION: pgsql
+      DB_HOST: identity-db
+      DB_PORT: 5432
+      DB_DATABASE: ${DB_DATABASE:-identity}
+      DB_USERNAME: ${DB_USERNAME:-identity}
+      DB_PASSWORD: ${DB_PASSWORD:?Database credential is required}
+      IDENTITY_JWT_ISSUER: ${IDENTITY_JWT_ISSUER:-}
+      IDENTITY_JWT_ACTIVE_KID: ${IDENTITY_JWT_ACTIVE_KID:-}
+      IDENTITY_JWT_PRIVATE_KEY_PATH: ${IDENTITY_JWT_PRIVATE_KEY_PATH:-/run/secrets/identity/private.pem}
+      IDENTITY_JWT_PUBLIC_KEY_PATHS: "${IDENTITY_JWT_PUBLIC_KEY_PATHS:-[]}"
+      IDENTITY_ACCESS_TOKEN_TTL_SECONDS: ${IDENTITY_ACCESS_TOKEN_TTL_SECONDS:-300}
+      IDENTITY_REFRESH_FAMILY_TTL_SECONDS: ${IDENTITY_REFRESH_FAMILY_TTL_SECONDS:-2592000}
+      IDENTITY_ARGON_MEMORY_KIB: ${IDENTITY_ARGON_MEMORY_KIB:-19456}
+      IDENTITY_ARGON_THREADS: ${IDENTITY_ARGON_THREADS:-1}
+      IDENTITY_ARGON_TIME: ${IDENTITY_ARGON_TIME:-2}
+      IDENTITY_DUMMY_CREDENTIAL_HASH: ${IDENTITY_DUMMY_CREDENTIAL_HASH:-}
+    volumes:
+      - ${IDENTITY_JWT_KEYS_DIR:-./docker/jwt-keys}:/run/secrets/identity:ro
+    command: ["sh", "-ec", "test -n \"$$APP_KEY\" || { echo 'APP_KEY is required' >&2; exit 1; }; exec php-fpm"]
+    depends_on:
+      identity-db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "php-fpm -t >/dev/null 2>&1"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+    networks: [identity-app-fpm, identity-private-db]
+
+  identity-web:
+    build:
+      context: .
+      dockerfile: Dockerfile.nginx
+    ports:
+      - "${HTTPS_PORT:-8443}:443"
+    volumes:
+      - ${IDENTITY_MTLS_KEYS_DIR:-./docker/mtls}/server/server.pem:/run/secrets/identity-mtls/server.pem:ro
+      - ${IDENTITY_MTLS_KEYS_DIR:-./docker/mtls}/server/server-key.pem:/run/secrets/identity-mtls/server-key.pem:ro
+      - ${IDENTITY_MTLS_KEYS_DIR:-./docker/mtls}/bff-ca/bff-ca.pem:/run/secrets/identity-mtls/bff-ca.pem:ro
+    depends_on:
+      identity-app:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --spider --no-check-certificate https://127.0.0.1/up"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks: [microservices, identity-app-fpm]
+
+  identity-db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: ${DB_DATABASE:-identity}
+      POSTGRES_USER: ${DB_USERNAME:-identity}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Database credential is required}
+    volumes:
+      - identity_pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks: [identity-private-db]
+
+  identity-test:
+    profiles: [test]
+    user: "${LOCAL_UID:-1000}:${LOCAL_GID:-1000}"
+    build:
+      context: .
+      target: test
+    environment:
+      APP_ENV: testing
+      APP_KEY: base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+      SERVICE_NAME: identity
+      SERVICE_VERSION: 0.1.0
+      DB_CONNECTION: sqlite
+      DB_DATABASE: ":memory:"
+      IDENTITY_JWT_ISSUER: https://identity.test
+      IDENTITY_JWT_ACTIVE_KID: test-key
+      IDENTITY_JWT_PRIVATE_KEY_PATH: /not-used-in-tests/private.pem
+      IDENTITY_JWT_PUBLIC_KEY_PATHS: "[]"
+      IDENTITY_ACCESS_TOKEN_TTL_SECONDS: 300
+      IDENTITY_REFRESH_FAMILY_TTL_SECONDS: 2592000
+      IDENTITY_ARGON_MEMORY_KIB: 19456
+      IDENTITY_ARGON_THREADS: 1
+      IDENTITY_ARGON_TIME: 2
+      IDENTITY_DUMMY_CREDENTIAL_HASH: ''
+      CACHE_STORE: array
+      PACT_DIR: /contracts/pacts
+    volumes:
+      - ../../../contracts:/contracts:ro
+    command: ["composer", "test"]
+
+volumes:
+  identity_pg_data:
+    name: identity_identity_pg_data
+
+networks:
+  microservices:
+    external: true
+    name: ${MICROSERVICES_NETWORK:-microservices}
+  identity-app-fpm:
+    internal: true
+  identity-private-db:
+    internal: true

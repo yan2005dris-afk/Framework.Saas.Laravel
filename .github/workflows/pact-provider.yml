@@ -1,0 +1,93 @@
+name: Pact provider verification
+
+on:
+  pull_request:
+  push:
+    branches: [develop, main]
+
+jobs:
+  verify-contracts:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: pact_broker
+          POSTGRES_USER: ${{ github.run_id }}
+          POSTGRES_PASSWORD: ${{ format('{0}-db', github.run_id) }}
+        ports: [5432:5432]
+        options: >-
+          --health-cmd "pg_isready -U pact_broker -d pact_broker"
+          --health-interval 5s --health-timeout 5s --health-retries 12
+      pact-broker:
+        image: pactfoundation/pact-broker:3.0.0-pactbroker2.121.2
+        env:
+          PACT_BROKER_DATABASE_ADAPTER: postgres
+          PACT_BROKER_DATABASE_HOST: postgres
+          PACT_BROKER_DATABASE_NAME: pact_broker
+          PACT_BROKER_DATABASE_USERNAME: ${{ github.run_id }}
+          PACT_BROKER_DATABASE_PASSWORD: ${{ format('{0}-db', github.run_id) }}
+          PACT_BROKER_BASIC_AUTH_USERNAME: ${{ secrets.PACT_BROKER_USERNAME || format('pact-{0}', github.run_id) }}
+          PACT_BROKER_BASIC_AUTH_PASSWORD: ${{ secrets.PACT_BROKER_PASSWORD || format('{0}-pact', github.run_id) }}
+          PACT_BROKER_PUBLIC_HEARTBEAT: "true"
+        ports: [9292:9292]
+        options: >-
+          --health-cmd "wget -q -O /dev/null http://127.0.0.1:9292/diagnostic/status/heartbeat"
+          --health-interval 10s --health-timeout 5s --health-retries 12
+    env:
+      PACT_BROKER_BASE_URL: ${{ secrets.PACT_BROKER_BASE_URL || 'http://127.0.0.1:9292' }}
+      PACT_BROKER_USERNAME: ${{ secrets.PACT_BROKER_USERNAME || format('pact-{0}', github.run_id) }}
+      PACT_BROKER_PASSWORD: ${{ secrets.PACT_BROKER_PASSWORD || format('{0}-pact', github.run_id) }}
+      PACT_PROVIDER_VERSION: ${{ github.sha }}
+      PACT_PROVIDER_BRANCH: ${{ github.head_ref || github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build template test image
+        run: docker build --target test -t service-template-test src/services/_template
+      - name: Build Identity test image
+        run: docker build --target test -t identity-test src/services/identity
+      - name: Build Ordering test image
+        run: docker build --target test -t ordering-test src/services/ordering
+      - name: Run Ordering persistence tests
+        run: docker run --rm ordering-test
+      - name: Build Restaurant Profile test image
+        run: docker build --target test -t restaurant-profile-test src/services/restaurant-profile
+      - name: Run Restaurant Profile tests
+        run: docker run --rm restaurant-profile-test
+      - name: Generate current consumer pacts
+        run: >-
+          docker run --rm --network host
+          -e APP_ENV=testing
+          -e PACT_DIR=/contracts/pacts
+          -e PACT_BROKER_BASE_URL -e PACT_BROKER_USERNAME -e PACT_BROKER_PASSWORD
+          -v "$PWD/contracts:/contracts"
+          service-template-test ./vendor/bin/phpunit tests/Contracts/ConsumerContractsTest.php
+      - name: Publish consumer pacts to the ephemeral Broker
+        run: >-
+          docker run --rm --network host
+          -e PACT_BROKER_BASE_URL -e PACT_BROKER_USERNAME -e PACT_BROKER_PASSWORD
+          -v "$PWD/contracts/pacts:/pacts:ro"
+          ghcr.io/pact-foundation/pact-broker-cli:0.9.0
+          publish /pacts --consumer-app-version "${GITHUB_SHA}" --branch "${GITHUB_HEAD_REF:-${GITHUB_REF_NAME}}"
+      - name: Verify HTTP and async provider contracts and publish results
+        run: >-
+          docker run --rm --network host
+          -e APP_ENV=testing
+          -e SERVICE_NAME=service-template -e SERVICE_VERSION=0.1.0
+          -e PACT_BROKER_BASE_URL -e PACT_BROKER_USERNAME -e PACT_BROKER_PASSWORD
+          -e PACT_PROVIDER_VERSION -e PACT_PROVIDER_BRANCH
+          -v "$PWD/contracts:/contracts:ro"
+          service-template-test ./vendor/bin/phpunit tests/Contracts/ProviderContractsTest.php
+      - name: Verify Identity HTTP provider contract
+        run: >-
+          docker run --rm --network host
+          -e APP_ENV=testing -e PACT_DIR=/contracts/pacts
+          -e PACT_BROKER_BASE_URL -e PACT_BROKER_USERNAME -e PACT_BROKER_PASSWORD
+          -e PACT_PROVIDER_VERSION -e PACT_PROVIDER_BRANCH
+          -v "$PWD/contracts:/contracts:ro"
+          identity-test ./vendor/bin/phpunit tests/Contracts/IdentityProviderContractsTest.php
+      - name: Check deployment compatibility
+        run: |
+          docker run --rm --network host -e PACT_BROKER_BASE_URL -e PACT_BROKER_USERNAME -e PACT_BROKER_PASSWORD ghcr.io/pact-foundation/pact-broker-cli:0.9.0 can-i-deploy --pacticipant service-template-http --version "$GITHUB_SHA"
+          docker run --rm --network host -e PACT_BROKER_BASE_URL -e PACT_BROKER_USERNAME -e PACT_BROKER_PASSWORD ghcr.io/pact-foundation/pact-broker-cli:0.9.0 can-i-deploy --pacticipant service-template-events --version "$GITHUB_SHA"
+          docker run --rm --network host -e PACT_BROKER_BASE_URL -e PACT_BROKER_USERNAME -e PACT_BROKER_PASSWORD ghcr.io/pact-foundation/pact-broker-cli:0.9.0 can-i-deploy --pacticipant identity-http --version "$GITHUB_SHA"

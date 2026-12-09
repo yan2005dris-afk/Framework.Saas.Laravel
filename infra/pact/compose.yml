@@ -1,0 +1,59 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    env_file: .env
+    volumes:
+      - pact-postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  broker:
+    image: pactfoundation/pact-broker:3.0.0-pactbroker2.121.2
+    depends_on:
+      postgres:
+        condition: service_healthy
+    env_file: .env
+    environment:
+      PACT_BROKER_DATABASE_ADAPTER: postgres
+      PACT_BROKER_DATABASE_HOST: postgres
+      PACT_BROKER_PUBLIC_HEARTBEAT: "true"
+    ports:
+      - "${PACT_BROKER_PORT:-9292}:9292"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:9292/diagnostic/status/heartbeat"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+  cli:
+    image: ghcr.io/pact-foundation/pact-broker-cli:0.9.0
+    profiles: [tools]
+    env_file: .env
+    environment:
+      PACT_BROKER_BASE_URL: ${PACT_BROKER_BASE_URL:-http://broker:9292}
+    volumes:
+      - ../../contracts/pacts:/pacts:ro
+
+  provider-test:
+    build:
+      context: ../../src/services/_template
+      target: test
+    profiles: [verify]
+    env_file: .env
+    environment:
+      APP_ENV: testing
+      APP_KEY: base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+      SERVICE_NAME: service-template
+      SERVICE_VERSION: 0.1.0
+      PACT_DIR: /var/www/html/contracts/pacts
+      PACT_BROKER_BASE_URL: http://broker:9292
+      PACT_PROVIDER_VERSION: ${PACT_PROVIDER_VERSION:-local}
+      PACT_PROVIDER_BRANCH: ${PACT_PROVIDER_BRANCH:-local}
+    volumes:
+      - ../../contracts:/var/www/html/contracts
+
+volumes:
+  pact-postgres:
