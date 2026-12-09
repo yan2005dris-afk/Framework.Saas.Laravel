@@ -114,7 +114,7 @@
         <div class="min-w-0 flex-1 transition-all duration-300 ease-in-out ltr:lg:ml-[80px] [.sidebar-expanded_&]:ltr:lg:ml-[260px]">
             @include('layouts.app-header')
 
-            <main class="mx-auto max-w-(--breakpoint-2xl) p-4 md:p-6">
+            <main class="mx-auto w-full max-w-[1180px] p-4 md:p-6">
                 @isset($header)
                     <div class="mb-6">{{ $header }}</div>
                 @endisset
@@ -122,7 +122,7 @@
                 {{ $slot }}
             </main>
 
-            <footer class="flex items-center justify-between px-6 pt-2 pb-6 text-[10px] tracking-[0.08em] text-gray-400 uppercase">
+            <footer class="mx-auto flex w-full max-w-[1180px] items-center justify-between px-4 pt-2 pb-6 text-[10px] tracking-[0.08em] text-gray-400 uppercase md:px-6">
                 <span>Restaurant operations</span>
                 <span>{{ Auth::user()?->tenant?->name }}</span>
             </footer>
