@@ -36,6 +36,13 @@ Demo SaaS académico (Unidad 3): **Laravel 13 + PostgreSQL 16 + Laravel Breeze (
 
 > Todos los comandos se ejecutan desde la raíz del repositorio (donde está `docker-compose.yml`).
 
+Clona el repositorio y entra al directorio:
+
+```bash
+git clone https://github.com/yan2005dris-afk/Framework.Saas.Laravel.git
+cd Framework.Saas.Laravel
+```
+
 ### 1. Construir la imagen de la aplicación
 
 ```bash
