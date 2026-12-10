@@ -53,7 +53,8 @@
 \renewcommand{\headrulewidth}{0.4pt}
 
 \title{\textbf{Arquitectura técnica de la plataforma SaaS de restaurante}\\[4pt]
-\large Aplicación Laravel, microservicios, middleware, migraciones y mensajería con Kafka}
+\large Aplicación Laravel, microservicios, middleware, migraciones y mensajería con Kafka\\[10pt]
+\normalsize \href{https://github.com/yan2005dris-afk/Framework.Saas.Laravel}{github.com/yan2005dris-afk/Framework.Saas.Laravel}}
 \author{Yandris Rivera}
 \date{Diciembre de 2026}
 
@@ -76,8 +77,21 @@ referencia}. La fuente es la inspección directa del repositorio en su rama
 explícitamente.
 \end{abstract}
 
+\newpage
+
 \tableofcontents
 \newpage
+
+\noindent\textbf{Nota sobre el alcance.}
+La aplicación principal podría haber funcionado como un monolito Laravel con su
+propia base de datos: la separación en microservicios no era estrictamente
+necesaria para cubrir los requisitos funcionales del restaurante. Aun así, se
+decidió construirla como ejercicio de experimentación y estudio autónomo, para
+explorar en la práctica los límites entre servicios, los contratos versionados,
+la mensajería asíncrona con Kafka y patrones de fiabilidad como el outbox
+transaccional y el inbox idempotente. El entorno descrito es de desarrollo y
+aprendizaje; un despliegue real exigiría el endurecimiento que se detalla al
+final del documento.
 
 % ==================================================================
 \section{Visión general}
