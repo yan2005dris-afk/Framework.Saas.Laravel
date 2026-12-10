@@ -1,0 +1,682 @@
+\documentclass[11pt,a4paper]{article}
+
+% ------------------------------------------------------------------
+% Documento técnico: plataforma SaaS de restaurante
+% Generado a partir de la inspección del código del repositorio.
+% ------------------------------------------------------------------
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish]{babel}
+\usepackage[margin=2.4cm]{geometry}
+\setlength{\emergencystretch}{3em}
+\usepackage{hyperref}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{enumitem}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+
+\definecolor{codebg}{RGB}{247,247,249}
+\definecolor{coderule}{RGB}{220,220,226}
+\definecolor{linkbrand}{RGB}{70,95,255}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=linkbrand,
+    urlcolor=linkbrand,
+    citecolor=linkbrand,
+    pdftitle={Arquitectura técnica de la plataforma SaaS de restaurante},
+    pdfauthor={Yandris Rivera}
+}
+
+\lstset{
+    basicstyle=\ttfamily\small,
+    backgroundcolor=\color{codebg},
+    frame=single,
+    rulecolor=\color{coderule},
+    breaklines=true,
+    columns=fullflexible,
+    keepspaces=true,
+    showstringspaces=false,
+    captionpos=b
+}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small Arquitectura técnica}
+\fancyhead[R]{\small \thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+\title{\textbf{Arquitectura técnica de la plataforma SaaS de restaurante}\\[4pt]
+\large Aplicación Laravel, microservicios, middleware, migraciones y mensajería con Kafka\\[10pt]
+\normalsize \href{https://github.com/yan2005dris-afk/Framework.Saas.Laravel}{github.com/yan2005dris-afk/Framework.Saas.Laravel}}
+\author{Yandris Rivera}
+\date{Diciembre de 2026}
+
+\begin{document}
+
+\maketitle
+\thispagestyle{empty}
+
+\begin{abstract}
+Este documento describe cómo está construida la plataforma: la aplicación web
+principal \texttt{restaurant-web}, los cinco microservicios Laravel que la
+acompañan, el middleware que interviene en cada petición, las migraciones que
+definen la persistencia de cada servicio y el papel de los \emph{jobs} de
+Laravel frente a los eventos asíncronos transportados por Kafka.
+
+Se distingue en todo momento entre lo que está \textbf{implementado en el
+código} y lo que existe como \textbf{contrato, infraestructura o trabajo de
+referencia}. La fuente es la inspección directa del repositorio en su rama
+\texttt{develop}; cuando una pieza solo existe como plantilla se indica
+explícitamente.
+\end{abstract}
+
+\newpage
+
+\tableofcontents
+\newpage
+
+\noindent\textbf{Nota sobre el alcance.}
+La aplicación principal podría haber funcionado como un monolito Laravel con su
+propia base de datos: la separación en microservicios no era estrictamente
+necesaria para cubrir los requisitos funcionales del restaurante. Aun así, se
+decidió construirla como ejercicio de experimentación y estudio autónomo, para
+explorar en la práctica los límites entre servicios, los contratos versionados,
+la mensajería asíncrona con Kafka y patrones de fiabilidad como el outbox
+transaccional y el inbox idempotente. El entorno descrito es de desarrollo y
+aprendizaje; un despliegue real exigiría el endurecimiento que se detalla al
+final del documento.
+
+% ==================================================================
+\section{Visión general}
+% ==================================================================
+
+La plataforma es un SaaS multi-tenant para la operación de restaurantes. Se
+compone de:
+
+\begin{itemize}[leftmargin=1.4em]
+  \item Una \textbf{aplicación web principal} (\texttt{src/apps/restaurant-web})
+        construida con Laravel 13, Blade, Livewire, Alpine.js y Tailwind CSS v4.
+        Es la interfaz que usa el personal del restaurante (dueño, caja, cocina)
+        y también sirve las páginas públicas del menú y las reservas.
+  \item \textbf{Cinco microservicios Laravel} independientes
+        (\texttt{identity}, \texttt{restaurant-profile}, \texttt{catalog},
+        \texttt{inventory} y \texttt{ordering}), cada uno con su propia API
+        HTTP, su propia base PostgreSQL, sus migraciones y sus secretos.
+  \item Un \textbf{broker Kafka} local para eventos de dominio asíncronos.
+  \item Un directorio de \textbf{contratos} (\texttt{contracts/}) con esquemas de
+        eventos, especificaciones OpenAPI/AsyncAPI y artefactos Pact.
+\end{itemize}
+
+El principio arquitectónico declarado en \texttt{docs/architecture/microservices-kafka.md}
+es que cada servicio es dueño de sus datos: ningún servicio lee la base de
+otro. Kafka transporta eventos asíncronos; HTTP se reserva para consultas y
+comandos que necesitan respuesta inmediata.
+
+La comunicación síncrona entre servicios se apoya en identidad: el servicio
+\texttt{identity} emite tokens JWT (RS256) y \texttt{restaurant-profile} los
+valida en su middleware \texttt{identity:owner}. \texttt{identity} se expone por
+HTTPS con mTLS en el puerto local 8443.
+
+\subsection{Servicios y puertos locales}
+
+\begin{table}[h]
+\centering
+\begin{tabular}{@{}lll@{}}
+\toprule
+Servicio & Puerto host & Contenido \\
+\midrule
+App principal & 8000 & Laravel + Vite dev server \\
+Vite & 5173 & HMR de CSS/JS \\
+PostgreSQL de la app & 5434 & Base \texttt{saas\_demo} \\
+Restaurant Profile & 8081 & API del perfil de restaurante \\
+Catalog & 8082 & API del catálogo público \\
+Inventory & 8084 & API de inventario \\
+Ordering & 8085 & API de pedidos \\
+Identity & 8443 & API de identidad (HTTPS mTLS) \\
+Kafka & 9092 & Broker (listener externo) \\
+\bottomrule
+\end{tabular}
+\caption{Puertos publicados por el entorno Compose local.}
+\end{table}
+
+\subsection{Mapa del repositorio}
+
+\begin{lstlisting}
+.
+|-- docker-compose.yml        # app + vite + db + Kafka + microservicios
+|-- docker/app/Dockerfile     # PHP 8.4 + pgsql/sqlite + Node
+|-- src/apps/restaurant-web/  # aplicacion Laravel principal
+|-- src/services/            # identity, restaurant-profile, catalog,
+|                            # inventory, ordering, _template
+|-- contracts/               # OpenAPI, AsyncAPI, esquemas, Pact
+|-- infra/kafka/             # compose del broker local
+|-- scripts/dev/             # bootstrap, migraciones, healthcheck, parada
+|-- docs/                    # arquitectura, producto, multitenancy
+`-- README.md
+\end{lstlisting}
+
+% ==================================================================
+\section{La aplicación principal: \texttt{restaurant-web}}
+% ==================================================================
+
+\subsection{Stack}
+
+\begin{itemize}[leftmargin=1.4em]
+  \item Laravel 13 sobre PHP 8.4.
+  \item Breeze con stack Blade: sesiones, CSRF y formularios clásicos.
+  \item Livewire 4 para navegación SPA (\texttt{wire:navigate}) y estado de pantalla.
+  \item Alpine.js para interacción local (tema, sidebar, combobox de clientes).
+  \item Tailwind CSS v4 compilado con Vite.
+  \item PostgreSQL 16 en el entorno Docker.
+\end{itemize}
+
+\subsection{Funcionalidad}
+
+Las rutas web cubren:
+
+\begin{itemize}[leftmargin=1.4em]
+  \item Autenticación de personal sobre la tabla \texttt{users} (Breeze) y perfil.
+  \item Dashboard con métricas del tenant.
+  \item Productos (catálogo interno).
+  \item Pedidos: listado, creación, detalle, tablero de caja y tablero de cocina.
+  \item Menú público por subdominio (\texttt{/menu}) y checkout público.
+  \item Reservas públicas (\texttt{/reservations}) y gestión interna de reservas y mesas.
+  \item Equipo: alta y permisos del personal.
+\end{itemize}
+
+Los roles del personal viven en \texttt{users.role} (\texttt{owner},
+\texttt{cashier}, \texttt{kitchen}) y se validan con policies (\texttt{OrderPolicy},
+\texttt{ReservationPolicy}, \texttt{DiningTablePolicy}, \texttt{UserPolicy}).
+
+\subsection{Multi-tenancy por subdominio}
+
+El tenant se identifica por el primer segmento del host:
+\texttt{acme.localhost} resuelve el tenant con slug \texttt{acme}. El dominio
+central (\texttt{localhost}) queda sin tenant. Cada usuario pertenece a un
+tenant y los modelos que usan el trait \texttt{BelongsToTenant} aplican un
+global scope por \texttt{tenant\_id}.
+
+% ==================================================================
+\section{Middleware y ciclo de una petición}
+% ==================================================================
+
+\subsection{Flujo}
+
+\begin{lstlisting}
+Navegador (Blade + Livewire + Alpine)
+  -> routes/web.php
+  -> grupo web: cookies, sesion, CSRF, SubstituteBindings
+     + ResolveTenant
+  -> auth / verified / can:* / throttle:*
+  -> controlador
+  -> servicio de aplicacion o transaccion
+  -> Eloquent (global scope de tenant) -> PostgreSQL
+  -> vista Blade / redireccion con estado
+\end{lstlisting}
+
+\subsection{Middleware de la aplicación}
+
+La configuración está en \texttt{src/apps/restaurant-web/bootstrap/app.php}:
+
+\begin{itemize}[leftmargin=1.4em]
+  \item \texttt{ResolveTenant} se \textbf{anexa al grupo web}.
+  \item \texttt{ResolveTenant} se \textbf{antepone en la lista de prioridad}
+        antes de \texttt{SubstituteBindings}. Esto es deliberado: si el route
+        model binding se ejecuta antes, los modelos se resuelven sin el global
+        scope del tenant y podrían enlazar recursos de otra organización.
+\end{itemize}
+
+Además del grupo web estándar de Laravel (cifrado de cookies, sesión, CSRF,
+error bag compartido y sustitución de bindings), las rutas usan:
+
+\begin{table}[h]
+\centering
+\begin{tabular}{@{}ll@{}}
+\toprule
+Middleware & Uso en rutas \\
+\midrule
+\texttt{auth} & Grupo privado completo y \texttt{/dashboard} \\
+\texttt{verified} & \texttt{/dashboard} \\
+\texttt{guest} & Login, registro y recuperación de contraseña \\
+\texttt{can:*} & Pedidos, reservas, mesas, equipo, búsqueda de clientes \\
+\texttt{throttle:20,1} & Checkout público \\
+\texttt{throttle:30,1} & Disponibilidad pública de reservas \\
+\texttt{throttle:10,1} & Creación pública de reservas \\
+\bottomrule
+\end{tabular}
+\caption{Middleware de ruta en \texttt{restaurant-web}.}
+\end{table}
+
+\subsection{\texttt{ResolveTenant} en detalle}
+
+El middleware (\texttt{app/Http/Middleware/ResolveTenant.php}):
+
+\begin{enumerate}[leftmargin=1.6em]
+  \item Limpia el singleton \texttt{TenantManager} al inicio de cada petición
+        para evitar contexto residual en procesos que atienden varias.
+  \item Extrae el slug del host y busca el tenant; si no existe responde 404.
+  \item Fija el tenant en \texttt{TenantManager}.
+  \item Si hay un usuario autenticado de otro tenant, lo redirige al subdominio
+        de su propio tenant conservando la ruta solicitada.
+\end{enumerate}
+
+\subsection{Middleware de los microservicios}
+
+\begin{itemize}[leftmargin=1.4em]
+  \item \texttt{identity}: no añade middleware propio. Define \emph{rate
+        limiters} por tenant/cuenta/token para registro, login, refresh y
+        logout, y responde 429 en formato Problem Details para las rutas de
+        autenticación.
+  \item \texttt{restaurant-profile}: alias \texttt{identity} para
+        \texttt{IdentityAccessToken}, que valida el bearer JWT RS256 (firma,
+        \texttt{iss}, \texttt{aud}, \texttt{exp}, \texttt{iat}, \texttt{sub},
+        \texttt{tenant\_id}, \texttt{jti}, tipo de actor y scopes). Las rutas de
+        administración de mesas y QR exigen el scope \texttt{owner}.
+  \item \texttt{catalog}, \texttt{inventory} y \texttt{ordering}: sin
+        middleware personalizado; exponen salud y sus rutas de dominio.
+\end{itemize}
+
+La terminación TLS con mTLS de \texttt{identity} ocurre en su Nginx (puerto
+8443), no en el middleware.
+
+% ==================================================================
+\section{Modelo de datos y migraciones}
+% ==================================================================
+
+Cada servicio tiene su propia base PostgreSQL y su propio conjunto de
+migraciones. La aplicación principal usa \texttt{saas\_demo}; los servicios usan
+bases separadas (\texttt{identity}, \texttt{restaurant\_profile},
+\texttt{catalog}, \texttt{inventory}, \texttt{ordering}).
+
+\subsection{Aplicación principal}
+
+Las migraciones de \texttt{restaurant-web} crean, por bloques:
+
+\begin{itemize}[leftmargin=1.4em]
+  \item \textbf{Infraestructura Laravel}: \texttt{users},
+        \texttt{password\_reset\_tokens}, \texttt{sessions}, \texttt{cache},
+        \texttt{cache\_locks}, \texttt{jobs}, \texttt{job\_batches},
+        \texttt{failed\_jobs}.
+  \item \textbf{Tenancy}: \texttt{tenants}, columna \texttt{tenant\_id} en
+        \texttt{users} y columna \texttt{role} (por defecto \texttt{owner}).
+  \item \textbf{Dominio}: \texttt{projects}, \texttt{tasks}, \texttt{contacts},
+        \texttt{products}, \texttt{orders}, \texttt{order\_items},
+        \texttt{customers}, \texttt{dining\_tables} y \texttt{reservations},
+        con varias migraciones de alteración posteriores (estados, totales,
+        stock reservado, datos de cliente, etc.).
+\end{itemize}
+
+\subsection{\texttt{identity}}
+
+\begin{longtable}{@{}>{\footnotesize}p{7.2cm}>{\footnotesize}p{7.6cm}@{}}
+\toprule
+Migración & Tablas \\
+\midrule
+\texttt{create\_principals\_table} & \texttt{principals} \\
+\texttt{create\_principal\_scopes\_table} & \texttt{principal\_scopes} \\
+\texttt{create\_identity\_sessions\_and\_refresh\_tokens} & \texttt{identity\_sessions}, \texttt{identity\_refresh\_tokens}; altera \texttt{principals} \\
+\texttt{add\_principal\_name\_and\_rate\_limit\_cache} & Altera \texttt{principals}; crea \texttt{cache}, \texttt{cache\_locks} \\
+\bottomrule
+\end{longtable}
+
+\texttt{principals} representa actores (\texttt{staff} o \texttt{customer}) con
+su tenant, credenciales y scopes; las sesiones y refresh tokens permiten
+rotar y revocar credenciales.
+
+\subsection{\texttt{restaurant-profile}}
+
+\begin{longtable}{@{}>{\footnotesize}p{7.2cm}>{\footnotesize}p{7.6cm}@{}}
+\toprule
+Migración & Tablas \\
+\midrule
+\texttt{create\_tenants\_and\_branches\_tables} & \texttt{tenants}, \texttt{branches} \\
+\texttt{add\_public\_ids\_to\_tenants\_and\_branches} & Añade identificadores públicos a \texttt{tenants} y \texttt{branches} \\
+\texttt{create\_restaurant\_tables\_and\_qr\_tokens} & \texttt{restaurant\_tables}, \texttt{table\_qr\_tokens}; altera \texttt{branches} \\
+\texttt{create\_cache\_tables} & \texttt{cache}, \texttt{cache\_locks} \\
+\bottomrule
+\end{longtable}
+
+\subsection{\texttt{catalog}}
+
+\begin{longtable}{@{}>{\footnotesize}p{7.2cm}>{\footnotesize}p{7.6cm}@{}}
+\toprule
+Migración & Tablas \\
+\midrule
+\texttt{create\_catalog\_tables} & \texttt{product\_categories}, \texttt{products}, \texttt{product\_variants}, \texttt{product\_modifiers} \\
+\bottomrule
+\end{longtable}
+
+\subsection{\texttt{inventory}}
+
+\begin{longtable}{@{}>{\footnotesize}p{7.2cm}>{\footnotesize}p{7.6cm}@{}}
+\toprule
+Migración & Tablas \\
+\midrule
+\texttt{create\_inventory\_stock\_tables} & \texttt{inventory\_stock\_items}, \texttt{inventory\_stock\_movements} \\
+\texttt{create\_inventory\_reservations\_table} & \texttt{inventory\_reservations}, \texttt{inventory\_reservation\_items} \\
+\texttt{create\_inventory\_message\_tables} & \texttt{outbox\_messages}, \texttt{inbox\_messages} \\
+\bottomrule
+\end{longtable}
+
+\subsection{\texttt{ordering}}
+
+\begin{longtable}{@{}>{\footnotesize}p{7.2cm}>{\footnotesize}p{7.6cm}@{}}
+\toprule
+Migración & Tablas \\
+\midrule
+\texttt{create\_outbox\_messages\_table} & \texttt{outbox\_messages} \\
+\texttt{create\_orders\_table} & \texttt{orders} \\
+\texttt{create\_order\_items\_table} & \texttt{order\_items} \\
+\bottomrule
+\end{longtable}
+
+\subsection{Principios de persistencia}
+
+\begin{enumerate}[leftmargin=1.6em]
+  \item \textbf{Una base por servicio}: no hay acceso cruzado entre bases.
+  \item \textbf{Tenant explícito}: el contexto se resuelve en el borde (host o
+        token) y se propaga por scope, no por parámetros del formulario.
+  \item \textbf{Outbox e inbox como tablas de infraestructura}: su presencia no
+        implica que el relay o el consumidor estén conectados (ver sección
+        \ref{sec:mensajeria}).
+  \item \textbf{SQLite en memoria para tests}: los servicios y la app usan
+        SQLite en su suite, aunque producción sea PostgreSQL.
+\end{enumerate}
+
+% ==================================================================
+\section{Jobs y eventos: dos formas de asincronía}
+\label{sec:mensajeria}
+% ==================================================================
+
+\subsection{La idea}
+
+\begin{quote}
+Los \emph{jobs} de Laravel son la forma \textbf{modular}: una unidad de trabajo
+dentro de la misma aplicación. Kafka es la forma \textbf{desacoplada}: un hecho
+de dominio publicado para que otros servicios lo consuman sin conocerse entre
+sí.
+\end{quote}
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabularx}{\textwidth}{@{}p{3.1cm}XX@{}}
+\toprule
+Criterio & Job de Laravel & Evento en Kafka \\
+\midrule
+Alcance & Proceso y base de datos de la aplicación & Entre servicios, sistemas y equipos \\
+Acoplamiento & Conoces la clase, el modelo y el worker & Productor y consumidor no se conocen \\
+Entrega & Cola (database, Redis, SQS\ldots) con reintentos & Log distribuido, retención y replay \\
+Orden & Según la cola & Por partición/clave, no global \\
+Contrato & Código PHP interno & Esquema versionado (JSON Schema, AsyncAPI) \\
+Uso típico & Correos, reportes, tareas pesadas internas & Cambios de dominio, integración, proyecciones \\
+\bottomrule
+\end{tabularx}
+\caption{Diferencias entre jobs de Laravel y eventos Kafka.}
+\end{table}
+
+\subsection{Jobs de Laravel en este repositorio}
+
+La aplicación principal tiene la infraestructura de colas lista: las tablas
+\texttt{jobs}, \texttt{job\_batches} y \texttt{failed\_jobs} existen en
+PostgreSQL y \texttt{QUEUE\_CONNECTION=database} está configurado. Sin embargo,
+en el código actual \textbf{no hay clases de jobs ni llamadas a
+\texttt{dispatch()}}: la cola está preparada pero no se usa todavía para
+trabajo de dominio. Esto es intencional en la base: los jobs serán la vía para
+tareas internas del monolito (correo, regeneración de informes, tareas
+pesadas), no para integrar servicios.
+
+Para operar la cola, cuando existan jobs:
+
+\begin{lstlisting}
+docker compose exec -T app php artisan queue:work
+docker compose exec -T app php artisan queue:failed
+\end{lstlisting}
+
+\subsection{Kafka en este repositorio}
+
+El broker local es Apache Kafka 3.9.2 en modo KRaft, un solo nodo, con dos
+listeners: \texttt{INTERNAL://kafka:29092} para los contenedores y
+\texttt{EXTERNAL://localhost:9092} para el host. La creación automática de
+topics está habilitada en desarrollo y la partición por defecto es 1.
+
+El cliente PHP es la extensión \texttt{ext-rdkafka}, declarada en varios
+\texttt{composer.json}. El único código que produce y consume realmente hoy es el
+script de humo de la plantilla
+(\path{src/services/_template/scripts/kafka-smoke.php}): publica un evento de
+prueba en \texttt{platform.probe.v1} y lo consume de vuelta para verificar el
+round-trip contra el broker.
+
+\subsection{El contrato de eventos}
+
+Todos los eventos comparten el sobre versionado definido en
+\path{contracts/events/v1/event-envelope.schema.json}:
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabularx}{\textwidth}{@{}p{3.4cm}X@{}}
+\toprule
+Campo & Significado \\
+\midrule
+\texttt{event\_id} & Identidad única del evento (base de la idempotencia) \\
+\texttt{type} & Tipo versionado, p. ej. \texttt{inventory.stock.reserved.v1} \\
+\texttt{schema\_version} & Entero positivo de versión del payload \\
+\texttt{tenant\_id} & Organización dueña del hecho \\
+\texttt{aggregate\_id} & Entidad de dominio afectada \\
+\texttt{occurred\_at} & Fecha RFC 3339 del hecho \\
+\texttt{correlation\_id} & Traza de la operación completa \\
+\texttt{causation\_id} & Evento o comando que lo causó \\
+\texttt{payload} & Objeto JSON con el contenido del evento \\
+\bottomrule
+\end{tabularx}
+\caption{Campos del sobre de evento v1.}
+\end{table}
+
+Los consumidores deben tolerar entregas duplicadas e ignorar versiones de
+esquema no soportadas. No se colocan credenciales ni datos personales
+innecesarios en los eventos.
+
+La especificación AsyncAPI de inventario declara dos canales:
+\path{inventory.commands.v1} (comandos recibidos) e
+\path{inventory.results.v1} (resultados publicados), con sus esquemas
+\path{inventory-command.schema.json} e \path{inventory-result.schema.json}.
+
+\subsection{El puente: outbox transaccional e inbox idempotente}
+
+La entrega de eventos entre un servicio y Kafka no se hace escribiendo a Kafka
+dentro de la transacción de negocio (Kafka no participa de ella). El patrón
+implementado en la plantilla de referencia es:
+
+\begin{enumerate}[leftmargin=1.6em]
+  \item \textbf{Escritura del dominio y del evento en la misma transacción SQL}:
+        \path{OutboxWriter::record()} exige \texttt{transactionLevel()} \(\geq\) 1
+        y valida el sobre contra el contrato v1 antes de insertar la fila en
+        \texttt{outbox\_messages}.
+  \item \textbf{Relay}: \path{OutboxDispatcher::dispatchBatch()} reclama filas
+        con \texttt{lockForUpdate}, les asigna un \emph{lease}
+        (\texttt{locked\_until}) y llama a un callback de publicación. Al
+        publicar marca \texttt{published\_at}; si falla aplica backoff
+        exponencial, incrementa \texttt{attempts} y, agotados los intentos, pasa
+        el mensaje a \emph{dead letter} (\texttt{dead\_lettered\_at}). La
+        reproducción de un mensaje muerto queda auditada en
+        \texttt{outbox\_replay\_audits}.
+  \item \textbf{Consumo idempotente}: \texttt{InboxProcessor::process()} inserta
+        \texttt{(consumer\_id, event\_id)} única y ejecuta el handler en la misma
+        transacción. Una entrega duplicada devuelve \texttt{false}; un mismo
+        \texttt{event\_id} con sobre distinto se rechaza como
+        \texttt{DomainException}.
+\end{enumerate}
+
+\begin{lstlisting}
+Servicio A (productor)
+  1. DB::transaction {
+         escritura de dominio
+         OutboxWriter::record(sobre)
+     }                    # misma transaccion SQL -> consistencia
+
+  2. OutboxDispatcher::dispatchBatch(publicar)
+         reclama filas con lease, publica y marca published_at
+         si falla: backoff exponencial -> dead letter (replay auditado)
+
+                 |
+                 | publica
+                 v
+Kafka  topic.v1
+  log duradero, entrega at-least-once, replay por offset y consumidores
+  independientes
+
+                 |
+                 | consume
+                 v
+Servicio B (consumidor)
+  3. InboxProcessor::process(consumer_id, sobre, handler)
+         inserta (consumer_id, event_id) unico
+         ejecuta el handler en la misma transaccion
+         entrega duplicada -> se ignora (devuelve false)
+         mismo event_id con otro sobre -> DomainException
+\end{lstlisting}
+
+Las garantías resultantes son \textbf{at-least-once} de extremo a extremo con
+\textbf{efecto exactly-once} en el consumidor gracias a la deduplicación. Un
+fallo después de publicar y antes de marcar \texttt{published\_at} provoca
+reenvío, que el inbox absorbe.
+
+\subsection{Estado real por servicio}
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabularx}{\textwidth}{@{}p{3.6cm}p{4.2cm}X@{}}
+\toprule
+Servicio & Piezas presentes & Estado \\
+\midrule
+\texttt{\_template} & \texttt{OutboxWriter}, \texttt{OutboxDispatcher}, \texttt{InboxProcessor}, modelos y tests & Implementación de referencia completa y probada \\
+\texttt{ordering} & Tabla y modelo \texttt{outbox\_messages}, \texttt{OutboxWriter} & Escritura lista; sin relay ni productor conectado \\
+\texttt{inventory} & Tablas y modelos outbox/inbox & Persistencia lista; sin procesador ni consumidor conectado \\
+\texttt{identity}, \texttt{restaurant-profile}, \texttt{catalog} & Sin tablas de mensajería & Solo API HTTP \\
+\bottomrule
+\end{tabularx}
+\caption{Estado de la mensajería asíncrona en el código actual.}
+\end{table}
+
+En consecuencia, hoy \textbf{no hay eventos de dominio viajando entre servicios
+en producción}: existen el broker, los contratos, las tablas y la lógica de
+referencia. La conexión de productores y consumidores concretos queda como
+trabajo pendiente.
+
+\subsection{Cuándo usar cada mecanismo}
+
+\begin{itemize}[leftmargin=1.4em]
+  \item Usa un \textbf{job} si el trabajo pertenece a esta aplicación, necesita
+        sus modelos y su base de datos, y solo quieres sacarlo del request
+        (correo, exportación, recálculo).
+  \item Usa \textbf{Kafka} si otro servicio necesita enterarse del hecho, si
+        quieres desacoplar despliegues, o si necesitas replay y múltiples
+        consumidores independientes.
+  \item Usa el \textbf{outbox} cuando el evento deba ser consistente con la
+        escritura de dominio: nunca publiques el evento antes de confirmar la
+        transacción.
+\end{itemize}
+
+% ==================================================================
+\section{Seguridad y aislamiento}
+% ==================================================================
+
+\begin{itemize}[leftmargin=1.4em]
+  \item \textbf{Tenant en el borde}: el host resuelve el tenant; el
+        \texttt{tenant\_id} del formulario no es autoridad.
+  \item \textbf{Global scope + policies}: el scope filtra consultas y las
+        policies comparan el tenant del actor con el del recurso. Un ID no es
+        permiso.
+  \item \textbf{Contexto limpio}: \texttt{TenantManager} se limpia por petición;
+        seeders, comandos y workers deben fijar contexto explícito.
+  \item \textbf{Identidad de servicio}: JWT RS256 con scopes, refresh tokens
+        rotables, rate limiting por cuenta y token, y mTLS en el borde de
+        \texttt{identity}.
+  \item \textbf{Secretos locales}: \texttt{.env.platform/*.env} se generan con
+        permisos \texttt{0600} y los certificados mTLS son solo de desarrollo.
+  \item \textbf{Kafka}: el broker local no tiene autenticación ni cifrado. La
+        documentación del proyecto exige TLS/SASL, ACLs por servicio,
+        replicación y política de compatibilidad de esquemas antes de tráfico
+        real.
+\end{itemize}
+
+% ==================================================================
+\section{Operación local}
+% ==================================================================
+
+El flujo verificado está en el \texttt{README.md}:
+
+\begin{lstlisting}
+docker compose build app
+docker compose run --rm -T app composer install
+cp src/apps/restaurant-web/.env.example src/apps/restaurant-web/.env
+docker compose run --rm -T app php artisan key:generate
+./scripts/dev/up-platform.sh      # bootstrap de .env.platform, mTLS y arranque
+./scripts/dev/migrate-platform.sh  # migra app + 5 servicios
+docker compose exec -T app php artisan db:seed
+./scripts/dev/check-platform.sh    # healthchecks de todo
+\end{lstlisting}
+
+Tests de la app (SQLite en memoria, forzando las variables porque Compose
+inyecta PostgreSQL):
+
+\begin{lstlisting}
+docker compose exec -T -e DB_CONNECTION=sqlite -e DB_DATABASE=:memory: \
+  app php artisan test
+\end{lstlisting}
+
+% ==================================================================
+\section{Estado actual y trabajo pendiente}
+% ==================================================================
+
+\textbf{Implementado:}
+\begin{itemize}[leftmargin=1.4em]
+  \item Aplicación principal con autenticación, roles, pedidos, productos,
+        reservas, mesas, menú y checkout público.
+  \item Cinco servicios Laravel con API versionada, base propia y migraciones.
+  \item Identidad con JWT, mTLS y middleware de scopes para
+        \texttt{restaurant-profile}.
+  \item Compose unificado, Kafka local, contratos versionados y scripts de
+        operación.
+  \item Patrón outbox/inbox de referencia con pruebas en \texttt{\_template}.
+\end{itemize}
+
+\textbf{Pendiente o parcial:}
+\begin{itemize}[leftmargin=1.4em]
+  \item Conectar productores y consumidores Kafka en \texttt{ordering} e
+        \texttt{inventory} (hoy solo tienen tablas y modelos, o el escritor del
+        outbox).
+  \item Comando/worker del relay del outbox y del consumidor en cada servicio.
+  \item Verificación de Pact como proveedor, publicación en Pact Broker y
+        \texttt{can-i-deploy}.
+  \item Endurecimiento de producción: Kafka autenticado y cifrado, ACLs,
+        replicación, observabilidad y política de compatibilidad.
+  \item Uso efectivo de la cola de Laravel (no hay jobs todavía).
+\end{itemize}
+
+% ==================================================================
+\section{Referencias}
+% ==================================================================
+
+\begin{itemize}[leftmargin=1.4em]
+  \item Repositorio: \url{https://github.com/yan2005dris-afk/Framework.Saas.Laravel}
+  \item \texttt{README.md} --- arranque local reproducible.
+  \item \texttt{docs/architecture/microservices-kafka.md} --- frontera de la plataforma.
+  \item \texttt{docs/architecture/laravel-contracts.md} --- contrato de capas y tenant.
+  \item \texttt{docs/local-multitenancy.md} --- tenants, subdominios y datos.
+  \item \texttt{contracts/events/v1/event-envelope.schema.json} --- sobre de evento.
+  \item \texttt{contracts/asyncapi/v1/inventory.yaml} --- canales de inventario.
+  \item \texttt{src/services/\_template/app/Messaging/} --- outbox/inbox de referencia.
+  \item \texttt{src/apps/restaurant-web/bootstrap/app.php} --- middleware de la app.
+\end{itemize}
+
+\end{document}
