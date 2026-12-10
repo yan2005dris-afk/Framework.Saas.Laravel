@@ -8,8 +8,8 @@
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
 \usepackage[spanish]{babel}
-\usepackage{lmodern}
 \usepackage[margin=2.4cm]{geometry}
+\setlength{\emergencystretch}{3em}
 \usepackage{hyperref}
 \usepackage{booktabs}
 \usepackage{longtable}
@@ -20,7 +20,6 @@
 \usepackage{enumitem}
 \usepackage{titlesec}
 \usepackage{fancyhdr}
-\usepackage{microtype}
 
 \definecolor{codebg}{RGB}{247,247,249}
 \definecolor{coderule}{RGB}{220,220,226}
@@ -137,16 +136,16 @@ Kafka & 9092 & Broker (listener externo) \\
 
 \begin{lstlisting}
 .
-├── docker-compose.yml        # app + vite + db + Kafka + microservicios
-├── docker/app/Dockerfile     # PHP 8.4 + pgsql/sqlite + Node
-├── src/apps/restaurant-web/  # aplicacion Laravel principal
-├── src/services/             # identity, restaurant-profile, catalog,
-│                             # inventory, ordering, _template
-├── contracts/                # OpenAPI, AsyncAPI, esquemas, Pact
-├── infra/kafka/              # compose del broker local
-├── scripts/dev/              # bootstrap, migraciones, healthcheck, parada
-├── docs/                     # arquitectura, producto, multitenancy
-└── README.md
+|-- docker-compose.yml        # app + vite + db + Kafka + microservicios
+|-- docker/app/Dockerfile     # PHP 8.4 + pgsql/sqlite + Node
+|-- src/apps/restaurant-web/  # aplicacion Laravel principal
+|-- src/services/            # identity, restaurant-profile, catalog,
+|                            # inventory, ordering, _template
+|-- contracts/               # OpenAPI, AsyncAPI, esquemas, Pact
+|-- infra/kafka/             # compose del broker local
+|-- scripts/dev/             # bootstrap, migraciones, healthcheck, parada
+|-- docs/                    # arquitectura, producto, multitenancy
+`-- README.md
 \end{lstlisting}
 
 % ==================================================================
@@ -302,7 +301,7 @@ Las migraciones de \texttt{restaurant-web} crean, por bloques:
 
 \subsection{\texttt{identity}}
 
-\begin{longtable}{@{}p{7.2cm}p{7.6cm}@{}}
+\begin{longtable}{@{}>{\footnotesize}p{7.2cm}>{\footnotesize}p{7.6cm}@{}}
 \toprule
 Migración & Tablas \\
 \midrule
@@ -319,7 +318,7 @@ rotar y revocar credenciales.
 
 \subsection{\texttt{restaurant-profile}}
 
-\begin{longtable}{@{}p{7.2cm}p{7.6cm}@{}}
+\begin{longtable}{@{}>{\footnotesize}p{7.2cm}>{\footnotesize}p{7.6cm}@{}}
 \toprule
 Migración & Tablas \\
 \midrule
@@ -332,7 +331,7 @@ Migración & Tablas \\
 
 \subsection{\texttt{catalog}}
 
-\begin{longtable}{@{}p{7.2cm}p{7.6cm}@{}}
+\begin{longtable}{@{}>{\footnotesize}p{7.2cm}>{\footnotesize}p{7.6cm}@{}}
 \toprule
 Migración & Tablas \\
 \midrule
@@ -342,7 +341,7 @@ Migración & Tablas \\
 
 \subsection{\texttt{inventory}}
 
-\begin{longtable}{@{}p{7.2cm}p{7.6cm}@{}}
+\begin{longtable}{@{}>{\footnotesize}p{7.2cm}>{\footnotesize}p{7.6cm}@{}}
 \toprule
 Migración & Tablas \\
 \midrule
@@ -354,7 +353,7 @@ Migración & Tablas \\
 
 \subsection{\texttt{ordering}}
 
-\begin{longtable}{@{}p{7.2cm}p{7.6cm}@{}}
+\begin{longtable}{@{}>{\footnotesize}p{7.2cm}>{\footnotesize}p{7.6cm}@{}}
 \toprule
 Migración & Tablas \\
 \midrule
@@ -437,14 +436,14 @@ topics está habilitada en desarrollo y la partición por defecto es 1.
 El cliente PHP es la extensión \texttt{ext-rdkafka}, declarada en varios
 \texttt{composer.json}. El único código que produce y consume realmente hoy es el
 script de humo de la plantilla
-(\texttt{src/services/\_template/scripts/kafka-smoke.php}): publica un evento de
+(\path{src/services/_template/scripts/kafka-smoke.php}): publica un evento de
 prueba en \texttt{platform.probe.v1} y lo consume de vuelta para verificar el
 round-trip contra el broker.
 
 \subsection{El contrato de eventos}
 
 Todos los eventos comparten el sobre versionado definido en
-\texttt{contracts/events/v1/event-envelope.schema.json}:
+\path{contracts/events/v1/event-envelope.schema.json}:
 
 \begin{table}[h]
 \centering
@@ -472,9 +471,9 @@ esquema no soportadas. No se colocan credenciales ni datos personales
 innecesarios en los eventos.
 
 La especificación AsyncAPI de inventario declara dos canales:
-\texttt{inventory.commands.v1} (comandos recibidos) e
-\texttt{inventory.results.v1} (resultados publicados), con sus esquemas
-\texttt{inventory-command.schema.json} e \texttt{inventory-result.schema.json}.
+\path{inventory.commands.v1} (comandos recibidos) e
+\path{inventory.results.v1} (resultados publicados), con sus esquemas
+\path{inventory-command.schema.json} e \path{inventory-result.schema.json}.
 
 \subsection{El puente: outbox transaccional e inbox idempotente}
 
@@ -484,10 +483,10 @@ implementado en la plantilla de referencia es:
 
 \begin{enumerate}[leftmargin=1.6em]
   \item \textbf{Escritura del dominio y del evento en la misma transacción SQL}:
-        \texttt{OutboxWriter::record()} exige \texttt{transactionLevel() >= 1}
+        \path{OutboxWriter::record()} exige \texttt{transactionLevel()} \(\geq\) 1
         y valida el sobre contra el contrato v1 antes de insertar la fila en
         \texttt{outbox\_messages}.
-  \item \textbf{Relay}: \texttt{OutboxDispatcher::dispatchBatch()} reclama filas
+  \item \textbf{Relay}: \path{OutboxDispatcher::dispatchBatch()} reclama filas
         con \texttt{lockForUpdate}, les asigna un \emph{lease}
         (\texttt{locked\_until}) y llama a un callback de publicación. Al
         publicar marca \texttt{published\_at}; si falla aplica backoff
