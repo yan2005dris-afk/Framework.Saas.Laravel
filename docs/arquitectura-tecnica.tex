@@ -502,17 +502,32 @@ implementado en la plantilla de referencia es:
 \end{enumerate}
 
 \begin{lstlisting}
-Servicio A                        Kafka                     Servicio B
------------                        -----                     ----------
-DB::transaction {
-  dominio + OutboxWriter::record
-}
-      |
-OutboxDispatcher --publica--> topic.v1 --consume--> InboxProcessor::process(
-                                                      consumer_id,
-                                                      envelope,
-                                                      handler
-                                                   )
+Servicio A (productor)
+  1. DB::transaction {
+         escritura de dominio
+         OutboxWriter::record(sobre)
+     }                    # misma transaccion SQL -> consistencia
+
+  2. OutboxDispatcher::dispatchBatch(publicar)
+         reclama filas con lease, publica y marca published_at
+         si falla: backoff exponencial -> dead letter (replay auditado)
+
+                 |
+                 | publica
+                 v
+Kafka  topic.v1
+  log duradero, entrega at-least-once, replay por offset y consumidores
+  independientes
+
+                 |
+                 | consume
+                 v
+Servicio B (consumidor)
+  3. InboxProcessor::process(consumer_id, sobre, handler)
+         inserta (consumer_id, event_id) unico
+         ejecuta el handler en la misma transaccion
+         entrega duplicada -> se ignora (devuelve false)
+         mismo event_id con otro sobre -> DomainException
 \end{lstlisting}
 
 Las garantías resultantes son \textbf{at-least-once} de extremo a extremo con
