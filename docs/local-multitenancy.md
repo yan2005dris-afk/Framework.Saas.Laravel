@@ -9,7 +9,7 @@ docker compose up -d --build
 ```
 
 - Aplicación: <http://localhost:8000>
-- Registro de organizaciones: <http://localhost:8000/register>
+- Tenants y usuarios demo: se crean con el seeder (ver abajo)
 - PostgreSQL, desde el host: `localhost:5434` (base `saas_demo`, usuario `saas`, contraseña local `secret`).
 
 El host central local es `localhost`. `APP_URL` queda en `http://localhost:8000`; no se configura con el nombre de un tenant.
@@ -27,7 +27,7 @@ Cada usuario pertenece a un tenant. El usuario de Acme inicia sesión en Acme y 
 
 Estas dos cuentas se crean solo al ejecutar el seeder. Las contraseñas son públicas y sirven únicamente para desarrollo local. Además del aislamiento por tenant, la aplicación define los roles `owner`, `cashier` y `kitchen`; las policies validan el rol junto con el tenant de la petición. El propietario administra el personal y cada rol operativo tiene permisos limitados. Las funciones de pedidos públicos y reservas dependen de que sus entregas estén integradas en la rama que se ejecuta.
 
-Para crear una organización y su primer usuario desde la aplicación, abre <http://localhost:8000/register>. El formulario pide el nombre de organización, nombre de usuario, correo y una contraseña elegida por ti. Al enviar, crea el tenant con slug derivado del nombre y redirige al login de `http://{slug}.localhost:8000/login`. Usa allí el correo y la contraseña elegidos. Los correos de usuario son únicos globalmente.
+Esta versión no expone registro público (`/register` no tiene ruta). Para crear una organización y su primer usuario, añádelos a `src/apps/restaurant-web/database/seeders/DatabaseSeeder.php` (tenant con slug único y usuario con su `tenant_id`) y ejecuta `php artisan db:seed`. Después inicia sesión en `http://{slug}.localhost:8000/login` con ese correo y contraseña. Los correos de usuario son únicos globalmente.
 
 Si la URL da 404, comprueba que exista el tenant y que el slug coincida con el subdominio. Los datos de ejemplo se crean con:
 
@@ -51,7 +51,7 @@ Crear o volver a cargar los datos de demostración:
 docker compose exec -T app php artisan db:seed
 ```
 
-Para datos propios persistentes, registra la organización desde `/register` y captura los datos desde su subdominio. Para datos reproducibles de desarrollo, añade filas a `src/apps/restaurant-web/database/seeders/DatabaseSeeder.php`, asigna los usuarios al `tenant_id` correcto y ejecuta `db:seed`. Si el seeder inserta registros que usan el aislamiento global por tenant, fija el contexto con `TenantManager` como hace el seeder existente.
+Para datos propios persistentes, crea el tenant y sus usuarios en el seeder y captura los datos desde su subdominio. Para datos reproducibles de desarrollo, añade filas a `src/apps/restaurant-web/database/seeders/DatabaseSeeder.php`, asigna los usuarios al `tenant_id` correcto y ejecuta `db:seed`. Si el seeder inserta registros que usan el aislamiento global por tenant, fija el contexto con `TenantManager` como hace el seeder existente.
 
 ## Borrar todos los datos de la aplicación y volver a sembrar
 
