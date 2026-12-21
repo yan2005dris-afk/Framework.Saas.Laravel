@@ -22,6 +22,7 @@ services:
     build:
       context: .
       dockerfile: docker/app/Dockerfile
+      target: dev
     container_name: saas.laravel-app
     working_dir: /var/www/html
     volumes:
@@ -35,9 +36,11 @@ services:
       DB_CONNECTION: pgsql
       DB_HOST: db
       DB_PORT: 5432
-      DB_DATABASE: saas_demo
-      DB_USERNAME: saas
-      DB_PASSWORD: secret
+      DB_DATABASE: ${DB_DATABASE:-saas_demo}
+      DB_USERNAME: ${DB_USERNAME:-saas}
+      # Sin credenciales en el archivo versionado: se toman de .env
+      # (cp .env.example .env). Compose falla si no están definidas.
+      DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD is required (cp .env.example .env)}
     depends_on:
       db:
         condition: service_healthy
@@ -62,15 +65,15 @@ services:
     container_name: saas.laravel-db
     restart: unless-stopped
     environment:
-      POSTGRES_DB: saas_demo
-      POSTGRES_USER: saas
-      POSTGRES_PASSWORD: secret
+      POSTGRES_DB: ${DB_DATABASE:-saas_demo}
+      POSTGRES_USER: ${DB_USERNAME:-saas}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD is required (cp .env.example .env)}
     ports:
       - "5434:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U saas -d saas_demo"]
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
       interval: 5s
       timeout: 5s
       retries: 10

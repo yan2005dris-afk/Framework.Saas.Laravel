@@ -8,6 +8,6 @@ for file in identity restaurant-profile catalog inventory ordering; do
 done
 for service in app identity-app restaurant-profile-app catalog-app inventory-app ordering-app; do
     printf 'Migrating %s...\n' "$service"
-    docker compose exec -T "$service" php artisan migrate --force
+    docker compose -f "$ROOT_DIR/compose.dev.yaml" exec -T "$service" php artisan migrate --force
 done
 printf 'All platform migrations completed.\n'
