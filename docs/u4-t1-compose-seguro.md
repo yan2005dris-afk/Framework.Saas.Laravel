@@ -13,7 +13,7 @@ validación cruzada (S7).
 
 - Se agregó `compose.yaml`: API Laravel, Worker de colas Redis, PostgreSQL 16 y
   Redis 7, con una sola red privada interna para datos y solo HTTP publicado.
-- `docker-compose.yml` (desarrollo: Vite, Kafka y cinco microservicios) se
+- `compose.dev.yaml` (desarrollo: Vite, Kafka y cinco microservicios) se
   conserva; los scripts de desarrollo ahora lo seleccionan explícitamente.
 - `docker/app/Dockerfile` pasó a multi-stage (`dev`, `vendor`, `assets`,
   `runtime`). El runtime no contiene Composer, Node, npm ni dependencias de
@@ -68,7 +68,7 @@ originales de la rama:
 | Herramientas en runtime | Composer, Node, npm, git, unzip | Sin Composer, Node ni npm |
 | Usuario del proceso | root (el Dockerfile no declaraba `USER`) | `app` uid/gid 10001 en API y Worker |
 | Puertos publicados | 8000 (app), 5173 (Vite), 5434→5432 (PostgreSQL), 9092 (Kafka), 8081/8082/8084/8085 (servicios), 8443 (Identity) | Solo 8000 (API). PostgreSQL y Redis sin puerto host |
-| Secretos | `DB_PASSWORD: secret` inline en `docker-compose.yml`; `.env.platform/*.env` generados por servicio; sin `.env.example` raíz | `.env.example` raíz sin secretos reales; `.env` ignorado por Git; APP_KEY local generada y persistida en volumen |
+| Secretos | `DB_PASSWORD: secret` inline en el archivo de desarrollo original; `.env.platform/*.env` generados por servicio; sin `.env.example` raíz | `.env.example` raíz sin secretos reales; `.env` ignorado por Git; APP_KEY local generada y persistida en volumen |
 | Persistencia | `pgdata`, `vendor`, `node_modules`, `kafka-data` y `*_pg_data` por servicio; sin Redis | `saas_u4_t1_postgres_data`, `saas_u4_t1_redis_data`, `saas_u4_t1_app_storage`, `saas_u4_t1_app_bootstrap_cache` |
 | Healthchecks | PostgreSQL y microservicios; app/Vite sin healthcheck | API (HTTP + BD + Redis), PostgreSQL (`pg_isready`) y Redis (`redis-cli ping`) |
 
@@ -96,7 +96,7 @@ para comparar tamaños; no forma parte del repositorio.
 | Etapa | Contenido | Uso |
 |---|---|---|
 | `php-base` | Extensiones PHP compiladas; se eliminan las dependencias de compilación | Base común |
-| `dev` | Composer, Node, npm, git, sqlite | `docker-compose.yml` (`target: dev`) |
+| `dev` | Composer, Node, npm, git, sqlite | `compose.dev.yaml` (`target: dev`) |
 | `vendor` | `composer install --no-dev --no-scripts --optimize-autoloader` | Dependencias de producción |
 | `assets` | `npm ci && npm run build` (Vite) | `public/build` |
 | `runtime` | Código + vendor de producción + assets + entrypoint; `USER app` | `compose.yaml` |
@@ -130,8 +130,8 @@ para comparar tamaños; no forma parte del repositorio.
 
 ### 4.5 Desarrollo preservado
 
-`docker-compose.yml` mantiene app, Vite, PostgreSQL, Kafka y los cinco
-microservicios. Los scripts `scripts/dev/*.sh` usan `-f docker-compose.yml`
+`compose.dev.yaml` mantiene app, Vite, PostgreSQL, Kafka y los cinco
+microservicios. Los scripts de plataforma usan `-f compose.dev.yaml`
 explícito para que la presencia de `compose.yaml` no cambie el entorno diario.
 
 ## 5. Comandos
@@ -176,11 +176,12 @@ bash scripts/dev/verify-u4-t1.sh
 ### Desarrollo (sin cambios de flujo)
 
 ```bash
-export COMPOSE_FILE=docker-compose.yml
+export COMPOSE_FILE=compose.dev.yaml
 ./scripts/dev/up-platform.sh
 ./scripts/dev/migrate-platform.sh
 ./scripts/dev/check-platform.sh
 ./scripts/dev/down-platform.sh
+unset COMPOSE_FILE
 ```
 
 ## 6. Flujo E2E observado (S6)
@@ -247,7 +248,7 @@ comando se reproduce en §8 y el script reproducible es
 | V21 | S6 | Sí | Poll de `GET /api/v1/pedidos/5` hasta `processed_at` y `events` | 0 | `order.created` y `order.status_changed` procesados por el Worker | passed |
 | V22 | S6 | Sí | `GET /api/v1/pedidos/5` con token de `globex` | 404 | Sin acceso al pedido de otro tenant | passed |
 | V23 | S6, regresión | Sí | `vendor/bin/phpunit` | 0 | 66 tests, 292 aserciones, 1 skipped preexistente | passed |
-| V24 | S3 | Sí | `docker compose -f docker-compose.yml config --quiet` y `--services` | 0 | 19 servicios: app, vite, db, Kafka y 5 microservicios con sus DB/web | passed |
+| V24 | S3 | Sí | `docker compose -f compose.dev.yaml config --quiet` y `--services` | 0 | 19 servicios: app, vite, db, Kafka y 5 microservicios con sus DB/web | passed |
 | V25 | S5, S7 | Sí | `docker compose ps` | 0 | api/postgres/redis `(healthy)`; worker `Up` | passed |
 | V26 | S6, S7 | Sí | `docker compose logs worker`; `docker compose stats --no-stream` | 0 | `ProcessOrderJob ... DONE`; consumo estable (ver §8) | passed |
 
@@ -289,7 +290,7 @@ Entorno: el mismo equipo Linux x86_64, Docker Engine 29.10.2 y Docker Compose
 | V31 | S3 | Sí | Fixture en local y `Hash::check('password', $user->password)` | 0 | `{"password_is_password":false,"tenant_id":3}` | passed |
 | V32 | S3, S4 | Sí | `ls -d /tmp/u4-t1.* /tmp/u4-order*.json` tras la ejecución | 2 (sin coincidencias) | Directorio efímero borrado por `trap`; artefactos previos `/tmp/u4-order*.json` eliminados | passed |
 | V33 | S6, regresión | Sí | `vendor/bin/phpunit` dentro de la imagen `dev` | 0 | 66 tests, 292 aserciones, 1 skipped preexistente, 0 fallos | passed |
-| V34 | S3, S7 | Sí | `env PWD=<tmp> docker compose -f docker-compose.yml config --quiet` y `config --services` | 0 | Configuración válida; 19 servicios de desarrollo | passed |
+| V34 | S3, S7 | Sí | `env PWD=<tmp> docker compose -f compose.dev.yaml config --quiet` y `config --services` | 0 | Configuración válida; 19 servicios de desarrollo | passed |
 | V35 | S6, regresión | Sí | `grep -rn 'function fromCents\|function toCents' src/apps/restaurant-web/app src/apps/restaurant-web/database` | 0 | Solo `app/Support/Money.php` define ambas; 8 usos de `Money::` | passed |
 | V36 | S2–S7 | Sí | `bash scripts/dev/verify-u4-t1.sh` | 0 | 47 PASS, 1 INCONCLUSIVE (V11), 0 FAIL; C1–C9 completos | passed |
 

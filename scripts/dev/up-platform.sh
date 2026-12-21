@@ -8,7 +8,7 @@ command -v docker >/dev/null || fail 'Docker is required.'
 command -v openssl >/dev/null || fail 'OpenSSL is required.'
 docker compose version >/dev/null 2>&1 || fail 'Docker Compose v2 is required.'
 docker info >/dev/null 2>&1 || fail 'The Docker daemon is not reachable.'
-# docker-compose.yml interpola credenciales desde el .env raíz (no versionado).
+# compose.dev.yaml interpola credenciales desde el .env raíz (no versionado).
 if [[ ! -f "$ROOT_DIR/.env" ]]; then
     (umask 077; printf 'DB_PASSWORD=%s\nREDIS_PASSWORD=%s\n' "$(openssl rand -hex 32)" "$(openssl rand -hex 32)" > "$ROOT_DIR/.env")
 fi
@@ -36,5 +36,5 @@ fi
 docker network inspect microservices >/dev/null 2>&1 || docker network create microservices >/dev/null
 printf 'Bootstrapping and starting all Compose services...\n'
 cd "$ROOT_DIR"
-docker compose -f "$ROOT_DIR/docker-compose.yml" up --build --detach --wait
+docker compose -f "$ROOT_DIR/compose.dev.yaml" up --build --detach --wait
 printf 'Stack is up. From now on, `dc up --build -d` starts the complete stack.\n'

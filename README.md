@@ -7,9 +7,11 @@ Demo SaaS académico (Unidad 3): **Laravel 13 + PostgreSQL 16 + Laravel Breeze (
 | Archivo | Uso |
 |---|---|
 | `compose.yaml` | Stack endurecido de U4 T1: API + Worker de colas (Redis) + PostgreSQL + Redis. Solo publica HTTP y no toca los datos del entorno de desarrollo. |
-| `docker-compose.yml` | Desarrollo completo: app con bind mounts, Vite, Kafka y los cinco microservicios. |
+| `compose.dev.yaml` | Desarrollo completo: app con bind mounts, Vite, Kafka y los cinco microservicios. |
 
 El resto de esta guía describe el **entorno de desarrollo**. Para el stack endurecido, sus comandos y los nueve controles de la ficha, ver [`docs/u4-t1-compose-seguro.md`](docs/u4-t1-compose-seguro.md) y `scripts/dev/verify-u4-t1.sh`.
+
+Para volver al despliegue endurecido en la misma terminal, ejecuta `unset COMPOSE_FILE`. Ambos entornos usan el puerto 8000 por defecto.
 
 ## Stack
 
@@ -43,9 +45,9 @@ El resto de esta guía describe el **entorno de desarrollo**. Para el stack endu
 
 ## Levantar el proyecto en un equipo nuevo
 
-> Todos los comandos se ejecutan desde la raíz del repositorio (donde está `docker-compose.yml`).
+> Todos los comandos se ejecutan desde la raíz del repositorio (donde está `compose.dev.yaml`).
 >
-> Como el repositorio también incluye `compose.yaml`, exporta el archivo de desarrollo antes de seguir esta guía: `export COMPOSE_FILE=docker-compose.yml` (o añade `-f docker-compose.yml` a cada comando `docker compose`).
+> Como el repositorio también incluye `compose.yaml`, exporta el archivo de desarrollo antes de seguir esta guía: `export COMPOSE_FILE=compose.dev.yaml` (o añade `-f compose.dev.yaml` a cada comando `docker compose`).
 >
 > Crea una vez el entorno raíz (no versionado): `cp .env.example .env`. Compose toma de ahí `DB_PASSWORD` y `REDIS_PASSWORD`.
 
@@ -79,7 +81,7 @@ Compose interpola las credenciales desde el `.env` de la raíz (no versionado):
 cp .env.example .env
 ```
 
-Es obligatorio tanto para `compose.yaml` como para `docker-compose.yml`: sin
+Es obligatorio tanto para `compose.yaml` como para `compose.dev.yaml`: sin
 `DB_PASSWORD`/`REDIS_PASSWORD` el arranque falla en vez de usar valores fijos.
 
 > Si ya existía el volumen `pgdata` del entorno de desarrollo, conserva la
@@ -260,7 +262,7 @@ docker compose down -v
 ```
 .
 ├── compose.yaml              # stack endurecido U4 T1: API + Worker + PostgreSQL + Redis
-├── docker-compose.yml        # desarrollo: app + vite + db + Kafka + microservicios
+├── compose.dev.yaml        # desarrollo: app + vite + db + Kafka + microservicios
 ├── .env.example              # plantilla local del stack endurecido (sin secretos reales)
 ├── docker/app/Dockerfile     # multi-stage: dev / vendor / assets / runtime
 ├── src/apps/restaurant-web/  # aplicación Laravel principal

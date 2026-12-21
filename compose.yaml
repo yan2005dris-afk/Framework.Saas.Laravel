@@ -1,6 +1,6 @@
 # Stack endurecido del backend Laravel (API + Worker + PostgreSQL + Redis).
-# El entorno de desarrollo y los microservicios siguen en docker-compose.yml:
-#   docker compose -f docker-compose.yml up -d
+# El entorno de desarrollo y los microservicios siguen en compose.dev.yaml:
+#   docker compose -f compose.dev.yaml up -d
 # Uso de este archivo:
 #   cp .env.example .env
 #   docker compose up -d --build

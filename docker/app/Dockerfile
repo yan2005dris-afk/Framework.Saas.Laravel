@@ -43,7 +43,7 @@ WORKDIR /var/www/html
 
 # ---------------------------------------------------------------------------
 # Desarrollo: incluye Composer, Node y herramientas para el stack de
-# docker-compose.yml (bind mounts + Vite). No se usa en runtime.
+# compose.dev.yaml (bind mounts + Vite). No se usa en runtime.
 # ---------------------------------------------------------------------------
 FROM php-base AS dev
 
