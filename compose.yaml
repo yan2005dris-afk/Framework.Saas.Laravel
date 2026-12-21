@@ -1,0 +1,150 @@
+# Stack endurecido del backend Laravel (API + Worker + PostgreSQL + Redis).
+# El entorno de desarrollo y los microservicios siguen en compose.dev.yaml:
+#   docker compose -f compose.dev.yaml up -d
+# Uso de este archivo:
+#   cp .env.example .env
+#   docker compose up -d --build
+name: saas-u4-t1
+
+x-app: &app
+  build:
+    context: .
+    dockerfile: docker/app/Dockerfile
+    target: runtime
+  image: saas-u4-t1-app:local
+  env_file:
+    - .env
+  environment: &app-env
+    APP_ENV: ${APP_ENV:-local}
+    APP_DEBUG: ${APP_DEBUG:-false}
+    APP_URL: ${APP_URL:-http://localhost:8000}
+    DB_CONNECTION: pgsql
+    DB_HOST: postgres
+    DB_PORT: "5432"
+    DB_DATABASE: ${DB_DATABASE:-saas_demo}
+    DB_USERNAME: ${DB_USERNAME:-saas}
+    # Sin valores por defecto: el stack falla al arrancar si falta .env.
+    DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD is required (cp .env.example .env)}
+    REDIS_CLIENT: phpredis
+    REDIS_HOST: redis
+    REDIS_PORT: "6379"
+    REDIS_PASSWORD: ${REDIS_PASSWORD:?REDIS_PASSWORD is required (cp .env.example .env)}
+    CACHE_STORE: redis
+    SESSION_DRIVER: redis
+    QUEUE_CONNECTION: redis
+  restart: unless-stopped
+  networks:
+    - backend
+
+services:
+  api:
+    <<: *app
+    networks:
+      - edge
+      - backend
+    ports:
+      - "${APP_PORT:-8000}:8000"
+    environment:
+      <<: *app-env
+      RUN_MIGRATIONS: "true"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --spider http://127.0.0.1:8000/api/v1/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 40s
+    volumes:
+      - app_storage:/var/www/html/storage
+      - app_bootstrap_cache:/var/www/html/bootstrap/cache
+    stop_grace_period: 15s
+
+  worker:
+    <<: *app
+    command: ["php", "artisan", "queue:work", "redis", "--queue=default", "--sleep=1", "--tries=3", "--timeout=60"]
+    environment:
+      <<: *app-env
+      RUN_MIGRATIONS: "false"
+    depends_on:
+      api:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    volumes:
+      - app_storage:/var/www/html/storage
+      - app_bootstrap_cache:/var/www/html/bootstrap/cache
+    stop_grace_period: 30s
+
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${DB_DATABASE:-saas_demo}
+      POSTGRES_USER: ${DB_USERNAME:-saas}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD is required (cp .env.example .env)}
+    expose:
+      - "5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
+    networks:
+      - backend
+
+  redis:
+    image: redis:7-alpine
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?REDIS_PASSWORD is required (cp .env.example .env)}
+    # El secreto viaja por entorno y se escribe en un config temporal (0600):
+    # no aparece en la línea de comandos del proceso.
+    command:
+      - sh
+      - -c
+      - |
+        umask 077
+        case "$$REDIS_PASSWORD" in
+          ''|null) echo 'redis: REDIS_PASSWORD must be set' >&2; exit 1 ;;
+          *[!A-Za-z0-9._~-]*) echo 'redis: REDIS_PASSWORD may only contain A-Z a-z 0-9 . _ ~ -' >&2; exit 1 ;;
+        esac
+        printf 'appendonly yes\nrequirepass %s\n' "$$REDIS_PASSWORD" > /tmp/redis.conf
+        exec redis-server /tmp/redis.conf
+    expose:
+      - "6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "REDISCLI_AUTH=\"$$REDIS_PASSWORD\" redis-cli ping | grep -q PONG"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    restart: unless-stopped
+    networks:
+      - backend
+
+networks:
+  # Única red con salida al host; solo la API publica HTTP.
+  edge:
+    driver: bridge
+  # Red privada sin gateway: PostgreSQL y Redis no son alcanzables desde el host.
+  backend:
+    driver: bridge
+    internal: true
+
+volumes:
+  postgres_data:
+    name: saas_u4_t1_postgres_data
+  redis_data:
+    name: saas_u4_t1_redis_data
+  app_storage:
+    name: saas_u4_t1_app_storage
+  app_bootstrap_cache:
+    name: saas_u4_t1_app_bootstrap_cache

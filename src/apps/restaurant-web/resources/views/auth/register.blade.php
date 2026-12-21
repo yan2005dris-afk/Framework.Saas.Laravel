@@ -47,7 +47,7 @@
         </div>
 
         <div class="auth-form-actions">
-            <a class="auth-subtle-link" href="{{ route('login') }}">
+            <a class="auth-subtle-link" href="{{ route('login') }}" wire:navigate>
                 {{ __('Already registered?') }}
             </a>
 

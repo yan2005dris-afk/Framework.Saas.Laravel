@@ -12,7 +12,7 @@
                 </p>
             </div>
             <a href="{{ route('orders.index') }}"
-                class="inline-flex items-center justify-center gap-2 rounded-lg bg-brand-500 px-4 py-3 text-sm font-medium text-white shadow-theme-xs transition hover:bg-brand-600">
+                class="inline-flex items-center justify-center gap-2 rounded-lg bg-brand-500 px-4 py-3 text-sm font-medium text-white shadow-theme-xs transition hover:bg-brand-600" wire:navigate>
                 <x-icon name="plus" class="size-4" />
                 Ver pedidos
             </a>
@@ -73,7 +73,7 @@
             <div class="flex flex-wrap items-center justify-between gap-3 border-b border-gray-200 px-5 py-4 sm:px-6 dark:border-gray-800">
                 <h2 id="recent-orders-title" class="text-lg font-semibold text-gray-800 dark:text-white/90">Pedidos recientes</h2>
                 <a href="{{ route('orders.index') }}"
-                    class="inline-flex items-center gap-1 text-sm font-medium text-brand-500 transition hover:text-brand-600">
+                    class="inline-flex items-center gap-1 text-sm font-medium text-brand-500 transition hover:text-brand-600" wire:navigate>
                     Todos los pedidos <x-icon name="arrow-up-right" class="size-4" />
                 </a>
             </div>
@@ -86,7 +86,7 @@
                     <h3 class="mt-4 text-base font-semibold text-gray-800 dark:text-white/90">Está tranquilo por ahora</h3>
                     <p class="mt-1 max-w-xs text-sm text-gray-500 dark:text-gray-400">Los nuevos pedidos aparecerán aquí en cuanto los clientes los hagan.</p>
                     @can('viewAny', \App\Models\Order::class)
-                        <a href="{{ route('orders.index') }}" class="mt-4 inline-flex items-center gap-1 text-sm font-medium text-brand-500 hover:text-brand-600">
+                        <a href="{{ route('orders.index') }}" class="mt-4 inline-flex items-center gap-1 text-sm font-medium text-brand-500 hover:text-brand-600" wire:navigate>
                             Ir a pedidos <x-icon name="arrow-right" class="size-4" />
                         </a>
                     @endcan
@@ -115,7 +115,7 @@
                                 })
                                 <tr class="transition hover:bg-gray-50 dark:hover:bg-white/[0.02]">
                                     <td class="px-5 py-3.5 sm:px-6">
-                                        <a class="text-sm font-semibold text-gray-800 hover:text-brand-500 dark:text-white/90" href="{{ route('orders.show', $order) }}">#{{ $order->id }}</a>
+                                        <a class="text-sm font-semibold text-gray-800 hover:text-brand-500 dark:text-white/90" href="{{ route('orders.show', $order) }}" wire:navigate>#{{ $order->id }}</a>
                                     </td>
                                     <td class="px-5 py-3.5 text-sm font-medium text-gray-700 dark:text-gray-300">{{ $order->customer?->name ?? 'Invitado' }}</td>
                                     <td class="hidden px-5 py-3.5 text-sm text-gray-500 tabular-nums sm:table-cell dark:text-gray-400">{{ $order->created_at->format('H:i') }}</td>
@@ -125,7 +125,7 @@
                                     <td class="px-5 py-3.5 text-right sm:px-6">
                                         <a href="{{ route('orders.show', $order) }}"
                                             class="inline-flex size-8 items-center justify-center rounded-lg text-gray-400 transition hover:bg-gray-100 hover:text-gray-700 dark:hover:bg-white/5 dark:hover:text-white"
-                                            aria-label="Abrir pedido #{{ $order->id }}">
+                                            aria-label="Abrir pedido #{{ $order->id }}" wire:navigate>
                                             <x-icon name="arrow-right" class="size-4" />
                                         </a>
                                     </td>
@@ -141,7 +141,7 @@
         <div class="mt-4 overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-theme-xs divide-y divide-gray-100 md:mt-6 dark:border-gray-800 dark:bg-white/[0.03] dark:divide-gray-800">
             @can('viewCashierBoard', \App\Models\Order::class)
                 <a href="{{ route('orders.cashier') }}"
-                    class="group flex items-center gap-4 px-5 py-4 transition hover:bg-gray-50 dark:hover:bg-white/[0.02]">
+                    class="group flex items-center gap-4 px-5 py-4 transition hover:bg-gray-50 dark:hover:bg-white/[0.02]" wire:navigate>
                     <span class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-500 dark:bg-brand-500/15 dark:text-brand-400">
                         <x-icon name="orders" class="size-4.5" />
                     </span>
@@ -154,7 +154,7 @@
             @endcan
             @can('viewKitchenBoard', \App\Models\Order::class)
                 <a href="{{ route('orders.kitchen') }}"
-                    class="group flex items-center gap-4 px-5 py-4 transition hover:bg-gray-50 dark:hover:bg-white/[0.02]">
+                    class="group flex items-center gap-4 px-5 py-4 transition hover:bg-gray-50 dark:hover:bg-white/[0.02]" wire:navigate>
                     <span class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-success-50 text-success-600 dark:bg-success-500/15 dark:text-success-500">
                         <x-icon name="utensils" class="size-4.5" />
                     </span>
@@ -167,7 +167,7 @@
             @endcan
             @if (Auth::user()->hasRole(\App\Models\User::ROLE_OWNER))
                 <a href="{{ route('products.index') }}"
-                    class="group flex items-center gap-4 px-5 py-4 transition hover:bg-gray-50 dark:hover:bg-white/[0.02]">
+                    class="group flex items-center gap-4 px-5 py-4 transition hover:bg-gray-50 dark:hover:bg-white/[0.02]" wire:navigate>
                     <span class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-gray-100 text-gray-600 dark:bg-white/5 dark:text-gray-300">
                         <x-icon name="box" class="size-4.5" />
                     </span>

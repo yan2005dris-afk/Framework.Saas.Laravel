@@ -1,11 +1,12 @@
 # Guía local: tenants, subdominios y datos
 
-Esta guía aplica al entorno Docker Compose de este repositorio. Los comandos se ejecutan desde la raíz, donde está `docker-compose.yml`.
+Esta guía aplica al entorno Docker Compose de este repositorio. Los comandos se ejecutan desde la raíz, donde está `compose.dev.yaml`.
 
 ## Arrancar la aplicación
 
 ```bash
-docker compose up -d --build
+export COMPOSE_FILE=compose.dev.yaml
+./scripts/dev/up-platform.sh
 ```
 
 - Aplicación: <http://localhost:8000>

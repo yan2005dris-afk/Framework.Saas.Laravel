@@ -70,7 +70,7 @@
                         <p class="mt-0.5 truncate text-xs text-gray-500 dark:text-gray-400">{{ $user->email }}</p>
                     </div>
 
-                    <a href="{{ route('profile.edit') }}" class="menu-dropdown-item menu-dropdown-item-inactive mt-1">
+                    <a href="{{ route('profile.edit') }}" class="menu-dropdown-item menu-dropdown-item-inactive mt-1" wire:navigate>
                         <x-icon name="user" class="size-4" />
                         Cuenta y perfil
                     </a>

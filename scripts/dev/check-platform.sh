@@ -9,7 +9,7 @@ check_http() {
     printf 'healthy: %s\n' "$label"
 }
 check_http 'Laravel app' http://localhost:8000/up
-docker compose -f "$ROOT_DIR/docker-compose.yml" exec -T kafka /opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:29092 >/dev/null
+docker compose -f "$ROOT_DIR/compose.dev.yaml" exec -T kafka /opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:29092 >/dev/null
 printf 'healthy: Kafka\n'
 check_http 'Identity (mTLS)' https://identity.local:8443/api/v1/health --resolve identity.local:8443:127.0.0.1 --cacert "$CERT_DIR/server-ca/server-ca.pem" --cert "$CERT_DIR/client/client.pem" --key "$CERT_DIR/client/client-key.pem"
 check_http 'Restaurant Profile' http://localhost:8081/api/v1/health

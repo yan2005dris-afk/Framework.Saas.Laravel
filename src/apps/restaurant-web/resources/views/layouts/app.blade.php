@@ -56,6 +56,10 @@
                     this.isMobileOpen = false;
 
                     window.addEventListener('resize', () => this.handleResize());
+
+                    // En navegación SPA (wire:navigate) el drawer móvil debe cerrarse solo,
+                    // porque el sidebar persistido no se vuelve a renderizar.
+                    document.addEventListener('livewire:navigated', () => this.setMobileOpen(false));
                 },
 
                 isVisible() {

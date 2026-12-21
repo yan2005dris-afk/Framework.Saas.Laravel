@@ -552,3 +552,24 @@ button {
 
 /* B3: mismos filtros alineados que en pedidos */
 .reservation-management-page .order-toolbar { justify-content: flex-end; }
+
+/* ------------------------------------------------------------------
+   Navegación SPA (wire:navigate): estado activo del sidebar persistido.
+   Un elemento @persist no se re-renderiza, así que el enlace activo se
+   marca con data-current (lo mantiene Livewire) en vez de clases Blade.
+------------------------------------------------------------------ */
+.menu-item[data-current],
+.menu-dropdown-item[data-current],
+.menu-item:has(+ div [data-current]) {
+    @apply bg-brand-50 text-brand-500 dark:bg-brand-500/12 dark:text-brand-400;
+}
+
+.menu-item[data-current] > span:first-child,
+.menu-item:has(+ div [data-current]) > span:first-child {
+    color: var(--color-brand-500);
+}
+
+.dark .menu-item[data-current] > span:first-child,
+.dark .menu-item:has(+ div [data-current]) > span:first-child {
+    color: var(--color-brand-400);
+}

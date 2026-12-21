@@ -4,7 +4,7 @@
     <section class="management-page reservation-management-page">
         <div class="operations-intro">
             <div><p class="eyebrow">WORKSPACE · FLOOR PLAN</p><h1>Tables<span>.</span></h1><p>Add the tables guests can request for a reservation.</p></div>
-            <a href="{{ route('reservations.public.create') }}" class="button-primary">Preview booking page <span aria-hidden="true">↗</span></a>
+            <a href="{{ route('reservations.public.create') }}" class="button-primary" wire:navigate>Preview booking page <span aria-hidden="true">↗</span></a>
         </div>
 
         @if (session('status'))<div class="operation-alert operation-success" role="status">{{ session('status') }}</div>@endif

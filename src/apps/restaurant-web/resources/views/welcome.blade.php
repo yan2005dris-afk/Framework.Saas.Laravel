@@ -6,10 +6,10 @@
                 <h1 id="landing-title">Welcome to<br><span>{{ $tenant->name }}</span><i>.</i></h1>
                 <p class="landing-description">Fresh from our kitchen, ready for your table. Browse the menu and place your order online.</p>
                 <div class="landing-actions">
-                    <a class="button-primary landing-order-button" href="{{ route('orders.public.catalog') }}">Explore the menu <span aria-hidden="true">→</span></a>
+                    <a class="button-primary landing-order-button" href="{{ route('orders.public.catalog') }}" wire:navigate>Explore the menu <span aria-hidden="true">→</span></a>
                     @auth
                         @if (auth()->user()->tenant_id === $tenant->id)
-                            <a class="landing-secondary-link" href="{{ route('dashboard') }}">Team workspace <span aria-hidden="true">↗</span></a>
+                            <a class="landing-secondary-link" href="{{ route('dashboard') }}" wire:navigate>Team workspace <span aria-hidden="true">↗</span></a>
                         @endif
                     @endauth
                 </div>
@@ -27,7 +27,7 @@
                 <div class="landing-notice" role="status">Your account is not connected to a restaurant. Sign out and register your organization to get started.</div>
             @endif
         @else
-            <p class="landing-signin">Restaurant team? <a href="{{ route('login') }}">Sign in to your workspace <span aria-hidden="true">↗</span></a></p>
+            <p class="landing-signin">Restaurant team? <a href="{{ route('login') }}" wire:navigate>Sign in to your workspace <span aria-hidden="true">↗</span></a></p>
         @endauth
     @else
         <section class="central-landing" aria-labelledby="landing-title">
@@ -38,13 +38,13 @@
                 <div class="landing-actions">
                     @auth
                         @if (auth()->user()->tenant)
-                            <a class="button-primary landing-order-button" href="{{ auth()->user()->tenant->url(request(), '/dashboard') }}">Go to {{ auth()->user()->tenant->name }} <span aria-hidden="true">→</span></a>
+                            <a class="button-primary landing-order-button" href="{{ auth()->user()->tenant->url(request(), '/dashboard') }}" wire:navigate>Go to {{ auth()->user()->tenant->name }} <span aria-hidden="true">→</span></a>
                         @else
                             <p class="landing-notice" role="status">Your account is not connected to a restaurant. Sign out and create an organization.</p>
                         @endif
                     @else
-                        <a class="button-primary landing-order-button" href="{{ route('register') }}">Create your workspace <span aria-hidden="true">→</span></a>
-                        <a class="landing-secondary-link" href="{{ route('login') }}">Already have a workspace? Sign in</a>
+                        <a class="button-primary landing-order-button" href="{{ route('register') }}" wire:navigate>Create your workspace <span aria-hidden="true">→</span></a>
+                        <a class="landing-secondary-link" href="{{ route('login') }}" wire:navigate>Already have a workspace? Sign in</a>
                     @endauth
                 </div>
             </div>

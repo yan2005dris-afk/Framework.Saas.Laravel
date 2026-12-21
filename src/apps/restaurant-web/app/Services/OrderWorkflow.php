@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Jobs\ProcessOrderJob;
 use App\Models\Order;
 use App\Models\Product;
 use Illuminate\Support\Facades\DB;
@@ -40,6 +41,9 @@ class OrderWorkflow
                 $updates['inventory_reserved'] = false;
             }
             $lockedOrder->update($updates);
+
+            // Igual que en OrderCreator: el job se publica solo tras el commit.
+            ProcessOrderJob::dispatch($lockedOrder->id, 'order.status_changed', ['status' => $to])->afterCommit();
 
             return $lockedOrder->refresh();
         }, 3);

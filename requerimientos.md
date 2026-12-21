@@ -5,7 +5,7 @@
 
 ## 1. Infraestructura Docker
 
-- [x] `docker-compose.yml` con servicios `app`, `vite` y `db`
+- [x] `compose.dev.yaml` con servicios `app`, `vite` y `db`
 - [x] `docker/app/Dockerfile` con PHP 8.4-cli, extensiones `pdo_pgsql`, `intl`, `zip` y Node/npm
 - [x] `.dockerignore` configurado
 - [x] Servicio `db` con PostgreSQL 16, volumen persistente `pgdata` y healthcheck
@@ -112,4 +112,4 @@ Modelo: **una base de datos, aislamiento por columna `tenant_id`** con global sc
 - Dominio central `http://localhost:8000`: registro de nuevas organizaciones.
 - Comandos `artisan`/`composer` siempre con `docker compose exec -T app ...` o `docker compose run --rm -T app ...` (el flag `-T` evita errores de TTY en Windows).
 - En Windows, las operaciones de Composer que crean/eliminan muchos archivos fallan sobre el bind mount; ejecutarlas en `/tmp` del contenedor y copiar el resultado a `/var/www/html`.
-- Si el puerto 8000, 5173 o 5432 está ocupado, ajustar el mapeo en `docker-compose.yml`.
+- Si el puerto 8000, 5173 o 5432 está ocupado, ajustar el mapeo en `compose.dev.yaml`.

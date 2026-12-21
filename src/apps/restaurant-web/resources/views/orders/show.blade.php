@@ -1,7 +1,7 @@
 @section('page-title', 'Order #'.$order->id)
 <x-app-layout>
     <section class="order-detail-page">
-        <a class="back-link" href="{{ route('orders.index') }}"><span aria-hidden="true">←</span> All orders</a>
+        <a class="back-link" href="{{ route('orders.index') }}" wire:navigate><span aria-hidden="true">←</span> All orders</a>
         @if (session('status'))<div class="operation-alert operation-success" role="status"><span aria-hidden="true">✓</span>{{ session('status') }}</div>@endif
         @if ($errors->any())<div class="operation-alert operation-error" role="alert">{{ $errors->first() }}</div>@endif
         <div class="order-detail-heading"><div><p class="eyebrow">ORDER DETAILS · {{ $order->created_at->format('d M Y · H:i') }}</p><h1>Order <span>#{{ $order->id }}</span></h1></div><span @class(['status-pill status-pill-large', 'status-pending' => $order->status === 'pending', 'status-preparing' => $order->status === 'preparing', 'status-ready' => $order->status === 'ready', 'status-completed' => $order->status === 'completed', 'status-cancelled' => $order->status === 'cancelled'])>{{ ucfirst($order->status) }}</span></div>
