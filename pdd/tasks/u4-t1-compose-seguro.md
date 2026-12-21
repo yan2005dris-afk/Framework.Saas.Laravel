@@ -20,10 +20,11 @@ S7. Documentar diagrama, comandos, tamaños antes y después, ps, logs, stats y 
 
 ## Tasks
 
-- [ ] T1: Auditoría e imágenes (S1–S2)
-- [ ] T2: Orquestación y recuperación (S3–S5)
-- [ ] T3: Pruebas, documentación y PR (S6–S7)
+- [x] T1: Auditoría e imágenes (S1–S2)
+- [x] T2: Orquestación y recuperación (S3–S5)
+- [x] T3: Pruebas y documentación (S6–S7); PR no publicado por instrucción explícita
 
 ## Log
 
 - L1: Task scaffolded for slug "u4-t1-compose-seguro": U4 T1 Endurecimiento y despliegue limpio de Laravel.
+- L2: Implementadas S1–S7 en `feat/u4-t1-compose-seguro`; verificación local 25 passed / 1 inconclusive / 0 failed (`docs/u4-t1-compose-seguro.md`). Cambios locales entregados para revisión independiente; sin PR ni publicación.

@@ -6,14 +6,13 @@ use App\Http\Requests\StoreOrderRequest;
 use App\Models\Customer;
 use App\Models\Order;
 use App\Models\Product;
+use App\Services\OrderCreator;
 use App\Services\OrderWorkflow;
 use App\Tenancy\TenantManager;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class OrderController extends Controller
@@ -137,75 +136,6 @@ class OrderController extends Controller
      */
     private function persistOrder(array $data, ?array $guestCustomer = null): Order
     {
-        $tenantId = app(TenantManager::class)->id();
-        abort_if($tenantId === null, 404);
-        $productIds = collect($data['items'])->pluck('product_id')->unique()->sort()->values();
-
-        return DB::transaction(function () use ($data, $guestCustomer, $productIds, $tenantId): Order {
-            $customer = $guestCustomer === null
-                ? Customer::query()->whereKey($data['customer_id'])->where('tenant_id', $tenantId)->firstOrFail()
-                : Customer::create($guestCustomer);
-
-            $products = Product::query()
-                ->whereKey($productIds->all())
-                ->where('tenant_id', $tenantId)
-                ->where('is_active', true)
-                ->orderBy('id')
-                ->lockForUpdate()
-                ->get()
-                ->keyBy('id');
-
-            if ($products->count() !== $productIds->count()) {
-                abort(404);
-            }
-
-            $totalCents = 0;
-            $lines = [];
-            foreach (collect($data['items'])->groupBy('product_id') as $productId => $productLines) {
-                $product = $products->get($productId);
-                $quantity = (int) $productLines->sum('quantity');
-                if ($product->stock < $quantity) {
-                    throw ValidationException::withMessages([
-                        'items' => __('Not enough stock for :product.', ['product' => $product->name]),
-                    ]);
-                }
-
-                $unitCents = $this->toCents($product->price);
-                $subtotalCents = $unitCents * $quantity;
-                $totalCents += $subtotalCents;
-                $lines[] = [
-                    'product_id' => $product->id,
-                    'quantity' => $quantity,
-                    'unit_price' => $this->fromCents($unitCents),
-                    'subtotal' => $this->fromCents($subtotalCents),
-                ];
-            }
-
-            $order = Order::create([
-                'customer_id' => $customer->id,
-                'status' => 'pending',
-                'total' => $this->fromCents($totalCents),
-                'inventory_reserved' => true,
-            ]);
-            $order->items()->createMany($lines);
-
-            foreach ($lines as $line) {
-                $products->get($line['product_id'])->decrement('stock', $line['quantity']);
-            }
-
-            return $order;
-        }, 3);
-    }
-
-    private function toCents(string $amount): int
-    {
-        [$units, $fraction] = array_pad(explode('.', $amount, 2), 2, '0');
-
-        return ((int) $units * 100) + (int) str_pad(substr($fraction, 0, 2), 2, '0');
-    }
-
-    private function fromCents(int $amount): string
-    {
-        return intdiv($amount, 100).'.'.str_pad((string) ($amount % 100), 2, '0', STR_PAD_LEFT);
+        return app(OrderCreator::class)->create($data, $guestCustomer);
     }
 }

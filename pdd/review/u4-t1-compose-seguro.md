@@ -1,6 +1,7 @@
 # Plan: U4 T1 Endurecimiento y despliegue limpio de Laravel
 
-Status: plan
+Status: review
+Revision: 2
 
 ## 1. Descripción y alcance
 Orquestar el backend multitenant con PostgreSQL, Redis y Worker, conservar el desarrollo local y verificar pedidos de extremo a extremo.
@@ -31,3 +32,19 @@ Un PR a main con despliegue reproducible, pruebas y README. Registrar resultados
 
 ## 7. Archivos afectados
 - compose.yaml, docker-compose.yml, .env.example, .gitignore, docker/, infra/, Dockerfile y .dockerignore de los servicios involucrados, rutas y colas Laravel, scripts de prueba y README.md.
+
+## 8. Implementación y evidencia (2026-12-21)
+
+- S1: auditoría previa registrada en `docs/u4-t1-compose-seguro.md` §3 (imagen 320 MB, puertos 8000/5173/5434/9092/8081-8085/8443, root, `DB_PASSWORD: secret` inline, volúmenes existentes).
+- S2: `docker/app/Dockerfile` multi-stage (`dev`, `vendor`, `assets`, `runtime`); runtime sin Composer/Node/npm; API y Worker como `app` (uid 10001); escritura limitada a `storage/` y `bootstrap/cache/`.
+- S3: `compose.yaml` + `.env.example` raíz; `cp .env.example .env && docker compose up -d --build` funciona; APP_KEY local generada una vez y persistida; `migrate --force` idempotente en el entrypoint; `docker-compose.yml` conservado.
+- S4: solo 8000 publicado; `env_file`; red `backend` interna; DNS `postgres`/`redis`; volúmenes nombrados; persistencia verificada tras `down`/`up`.
+- S5: `pg_isready`, `redis-cli ping` y `/api/v1/health` healthy; 5 `service_healthy`; API y Worker recuperados tras fallo del proceso.
+- S6: JWT HS256 + tenant, `POST /api/v1/pedidos`, `GET /api/v1/pedidos/{id}`, `PUT /api/v1/pedidos/{id}/estado`, `ProcessOrderJob` en cola Redis, aislamiento entre tenants; contratos y Kafka intactos; suite 64 tests / 282 aserciones / 0 fallos (1 skipped preexistente).
+- S7: `docs/u4-t1-compose-seguro.md` con diagrama, comandos, tamaños, ps, logs, stats, informe por check y los nueve controles; `scripts/dev/verify-u4-t1.sh` reproducible.
+
+Verificación de los nueve controles: 25 passed, 1 inconclusive (conexión host→5432 ocupada por otro proyecto), 0 failed. Evidencias externas de participantes reales: not_run (§10 del documento).
+
+## 9. Revisión y memoria
+
+Linajes Pandorx 1bbe03c705778992 y 0200ce821cb846a9 en estado escalated. La segunda ejecución registró 47 comprobaciones correctas, una inconclusa y cero fallos. Tras corregir el manejo de APP_KEY se ejecutaron 69 pruebas con 295 aserciones, una omitida y cero fallos. Pendientes V11, clon externo y validación de contratos Kafka en ejecución. Sin archivar ni cerrar decisiones.

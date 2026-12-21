@@ -1,0 +1,31 @@
+.git
+.gitignore
+.pandorx
+.env
+.env.*
+!.env.example
+*.pdf
+*.png
+
+# Artefactos locales de la aplicación
+src/apps/restaurant-web/vendor
+src/apps/restaurant-web/node_modules
+src/apps/restaurant-web/public/build
+src/apps/restaurant-web/public/hot
+src/apps/restaurant-web/storage
+src/apps/restaurant-web/bootstrap/cache
+src/apps/restaurant-web/.env
+src/apps/restaurant-web/.phpunit.cache
+src/apps/restaurant-web/.phpunit.result.cache
+src/apps/restaurant-web/tests
+src/apps/restaurant-web/database/database.sqlite
+
+# Plataforma y pruebas
+.env.platform
+src/services
+infra
+contracts
+pdd
+docs
+scripts
+tests

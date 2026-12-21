@@ -9,6 +9,7 @@ use App\Models\Product;
 use App\Models\Reservation;
 use App\Models\Tenant;
 use App\Models\User;
+use App\Support\Money;
 use App\Tenancy\TenantManager;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Seeder;
@@ -160,22 +161,22 @@ class SyntheticDemoSeeder extends Seeder
 
             foreach ($products->random(rand(1, 4))->unique('id') as $product) {
                 $quantity = rand(1, 3);
-                $unitCents = (int) round((float) $product->price * 100);
+                $unitCents = Money::toCents((string) $product->price);
                 $subtotalCents = $unitCents * $quantity;
                 $totalCents += $subtotalCents;
 
                 $lines->push([
                     'product_id' => $product->id,
                     'quantity' => $quantity,
-                    'unit_price' => $this->fromCents($unitCents),
-                    'subtotal' => $this->fromCents($subtotalCents),
+                    'unit_price' => Money::fromCents($unitCents),
+                    'subtotal' => Money::fromCents($subtotalCents),
                 ]);
             }
 
             $order = Order::unguarded(fn () => Order::create([
                 'customer_id' => $customers->random()->id,
                 'status' => $status,
-                'total' => $this->fromCents($totalCents),
+                'total' => Money::fromCents($totalCents),
                 'inventory_reserved' => $status !== 'cancelled',
                 'created_at' => $createdAt,
                 'updated_at' => $createdAt,
@@ -210,10 +211,5 @@ class SyntheticDemoSeeder extends Seeder
                 'status' => $statuses[array_rand($statuses)],
             ]);
         }
-    }
-
-    private function fromCents(int $amount): string
-    {
-        return intdiv($amount, 100).'.'.str_pad((string) ($amount % 100), 2, '0', STR_PAD_LEFT);
     }
 }

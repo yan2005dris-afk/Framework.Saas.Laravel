@@ -2,6 +2,15 @@
 
 Demo SaaS académico (Unidad 3): **Laravel 13 + PostgreSQL 16 + Laravel Breeze (Blade) + Alpine.js + Livewire 4 + Tailwind CSS v4**, todo dockerizado, con microservicios independientes conectados por Kafka.
 
+## Dos entornos Compose
+
+| Archivo | Uso |
+|---|---|
+| `compose.yaml` | Stack endurecido de U4 T1: API + Worker de colas (Redis) + PostgreSQL + Redis. Solo publica HTTP y no toca los datos del entorno de desarrollo. |
+| `docker-compose.yml` | Desarrollo completo: app con bind mounts, Vite, Kafka y los cinco microservicios. |
+
+El resto de esta guía describe el **entorno de desarrollo**. Para el stack endurecido, sus comandos y los nueve controles de la ficha, ver [`docs/u4-t1-compose-seguro.md`](docs/u4-t1-compose-seguro.md) y `scripts/dev/verify-u4-t1.sh`.
+
 ## Stack
 
 | Componente | Detalle |
@@ -35,6 +44,10 @@ Demo SaaS académico (Unidad 3): **Laravel 13 + PostgreSQL 16 + Laravel Breeze (
 ## Levantar el proyecto en un equipo nuevo
 
 > Todos los comandos se ejecutan desde la raíz del repositorio (donde está `docker-compose.yml`).
+>
+> Como el repositorio también incluye `compose.yaml`, exporta el archivo de desarrollo antes de seguir esta guía: `export COMPOSE_FILE=docker-compose.yml` (o añade `-f docker-compose.yml` a cada comando `docker compose`).
+>
+> Crea una vez el entorno raíz (no versionado): `cp .env.example .env`. Compose toma de ahí `DB_PASSWORD` y `REDIS_PASSWORD`.
 
 ### 1. Construir la imagen de la aplicación
 
@@ -60,6 +73,20 @@ docker compose run --rm -T app composer install
 
 ### 3. Configurar el entorno de la app
 
+Compose interpola las credenciales desde el `.env` de la raíz (no versionado):
+
+```bash
+cp .env.example .env
+```
+
+Es obligatorio tanto para `compose.yaml` como para `docker-compose.yml`: sin
+`DB_PASSWORD`/`REDIS_PASSWORD` el arranque falla en vez de usar valores fijos.
+
+> Si ya existía el volumen `pgdata` del entorno de desarrollo, conserva la
+> contraseña con la que se inicializó: define ese mismo valor en `.env` (o
+> recrea solo ese volumen de desarrollo; los volúmenes `saas_u4_t1_*` no se
+> tocan).
+
 Solo si falta `src/apps/restaurant-web/.env` (no va en el repo):
 
 ```bash
@@ -74,7 +101,7 @@ DB_HOST=db
 DB_PORT=5432
 DB_DATABASE=saas_demo
 DB_USERNAME=saas
-DB_PASSWORD=secret
+DB_PASSWORD=local-only-change-me
 ```
 
 Genera la key de la aplicación:
@@ -109,7 +136,7 @@ Esto inicia:
 |---|---|---|
 | `app` | `8000` | `php artisan serve` |
 | `vite` | `5173` | Dev server Vite (HMR). Corre `npm install` automáticamente al iniciar |
-| `db` | `5434` (host) | PostgreSQL (`saas_demo` / `saas` / `secret`), puerto `5432` dentro de Compose |
+| `db` | `5434` (host) | PostgreSQL (`saas_demo` / `saas` / contraseña de `.env`), puerto `5432` dentro de Compose |
 | `kafka` | `9092` | Broker Kafka local |
 | servicios implementados | `8081`–`8085`, `8443` | Identity (mTLS), Restaurant Profile, Catalog, Inventory y Ordering, cada uno con su PostgreSQL privado |
 
@@ -232,13 +259,15 @@ docker compose down -v
 
 ```
 .
-├── docker-compose.yml        # app + vite + db + Kafka + microservicios
-├── docker/app/Dockerfile     # PHP 8.4 + extensiones pgsql/sqlite + Node
+├── compose.yaml              # stack endurecido U4 T1: API + Worker + PostgreSQL + Redis
+├── docker-compose.yml        # desarrollo: app + vite + db + Kafka + microservicios
+├── .env.example              # plantilla local del stack endurecido (sin secretos reales)
+├── docker/app/Dockerfile     # multi-stage: dev / vendor / assets / runtime
 ├── src/apps/restaurant-web/  # aplicación Laravel principal
 ├── src/services/             # identity, restaurant-profile, catalog, inventory, ordering
 ├── contracts/                # contratos versionados compartidos
-├── scripts/dev/              # bootstrap, migraciones, healthcheck y parada
-├── docs/                     # arquitectura, producto y multitenancy
+├── scripts/dev/              # bootstrap, migraciones, healthcheck, parada y verificación
+├── docs/                     # arquitectura, producto, multitenancy y U4 T1
 ├── requerimientos.md         # checklist de requisitos (fuente de verdad del avance)
 └── README.md
 ```
